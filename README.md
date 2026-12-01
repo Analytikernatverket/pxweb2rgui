@@ -18,7 +18,7 @@ gränssnittet.
 install.packages(c("bslib", "dplyr", "DT", "htmltools", "httr", "jsonlite",
                    "purrr", "rjstat", "rlang", "shiny", "stringr", "tibble",
                    "tidyr"))
-remotes::install_github("christianlindell/pxweb2rgui")
+remotes::install_github("Samhallsanalys/pxweb2rgui")
 ```
 
 Rekommenderade extrapaket: `writexl`, `nanoparquet`, `clipr`, `janitor` och
