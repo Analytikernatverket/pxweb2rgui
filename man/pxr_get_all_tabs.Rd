@@ -4,7 +4,12 @@
 \alias{pxr_get_all_tabs}
 \title{All tables of a provider}
 \usage{
-pxr_get_all_tabs(provider = "scb", updated_since = NULL, lang = NULL)
+pxr_get_all_tabs(
+  provider = "scb",
+  updated_since = NULL,
+  lang = NULL,
+  include_discontinued = FALSE
+)
 }
 \arguments{
 \item{provider}{The statistics provider, by default \code{"scb"}. It can also be the
@@ -41,11 +46,18 @@ default) keeps all tables.}
 
 \item{lang}{Language code; \code{NULL} = \code{getOption("pxweb2r.lang")} or the
 provider's default language.}
+
+\item{include_discontinued}{If \code{TRUE}, discontinued tables (tables that are
+no longer updated) are listed too, and the result gets the column
+\code{discontinued}. \code{FALSE} (the default) leaves them out. PxWeb API v1 does not
+say which tables are discontinued, so there every table is listed either way
+and \code{discontinued} is \code{NA}.}
 }
 \value{
 A data frame with the columns \code{tabellid} (table id), \code{tab_name}
 (table name) and \code{updated} (the date the table was last updated, class
-\code{Date}), one row per table.
+\code{Date}), one row per table, and \code{discontinued} (\code{TRUE} or \code{FALSE}) if
+\code{include_discontinued = TRUE}.
 }
 \description{
 Lists the tables that a provider publishes, optionally only those updated
@@ -67,6 +79,10 @@ nrow(alla)
 
 # Only tables updated since 1 October 2026
 pxr_get_all_tabs("scb", updated_since = "2026-10-01")
+
+# Discontinued tables too, with a column that says which they are
+med_avslutade <- pxr_get_all_tabs("scb", include_discontinued = TRUE)
+table(med_avslutade$discontinued)
 
 # Statistics Norway, table names in English
 head(pxr_get_all_tabs("ssb", updated_since = "2026-10-01", lang = "en"))

@@ -35,6 +35,16 @@ pxr_pxweb2_get_data(
                ContentsCode = c("000007ME", "BE0101N1"), Tid = c("2024", "2025"))
 )
 
+# "9999" with several tables: by default each table gets its own latest year.
+# With latest_period_across = "any" it is the latest year in any of the tables,
+# 2025, and TAB638, which lacks it, is not fetched.
+pxr_pxweb2_get_data(
+  c("TAB5557", "TAB638"),
+  query = list(Region = "20", Civilstand = "OG", Alder = "20", Kon = "*",
+               ContentsCode = c("000007ME", "BE0101N1"), Tid = "9999"),
+  latest_period_across = "any"
+)
+
 # Another provider: Statistics Norway, population of Oslo in the latest year
 pxr_pxweb2_get_data(
   "07459",
@@ -62,8 +72,8 @@ pxr_pxweb2_get_data(
 
 # Region Västra Götaland: one provider per database
 pxr_pxweb2_get_data(
-  "Arbetsmarknad/forvarvsfrekvens.px",
-  query = list(tid = "2000", region = "Sverige", `kön` = "män", `ålder` = "20-64"),
+  "Pendling/pendling.px",
+  query = list(tid = "9999", region = "Ale", `kön` = "båda könen", pendlingstyp = "*"),
   base_url = "vgr_arbetsmarknad"
 )
 

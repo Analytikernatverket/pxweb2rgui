@@ -141,12 +141,46 @@ periods work in the table list.
 columns `tabellid`, `tab_name` and `updated`. `pxr_search_tabs()` keeps the
 tables whose names contain any of the texts in `search_str`, without regard to
 upper or lower case. Both take `updated_since`, a date such as `"2026-05-12"`,
-to keep only tables updated on or after that day.
+to keep only tables updated on or after that day. Discontinued tables, which are
+no longer updated, are left out unless `include_discontinued = TRUE`; the result
+then has a column `discontinued`.
 
 ```{r, code = exempel("pxr_get_all_tabs"), eval = FALSE}
 ```
 
 ```{r, code = exempel("pxr_search_tabs"), eval = FALSE}
+```
+
+### Does the table exist, and has it been updated?
+
+`pxr_table_exists()` answers `TRUE` or `FALSE` for each table id in `tab`.
+`pxr_table_updated()` gives the time each table was last updated, always asked anew,
+and `pxr_table_needs_update()` compares that time with one of your own (required:
+`tab`, `reference_datetime`), for example when your data were last fetched. A script
+that runs every night can then fetch data only when a table has changed. All three
+take several table ids and return a vector named by them.
+
+```{r, code = exempel("pxr_table_exists"), eval = FALSE}
+```
+
+```{r, code = exempel("pxr_table_updated"), eval = FALSE}
+```
+
+```{r, code = exempel("pxr_table_needs_update"), eval = FALSE}
+```
+
+## The variables of a table
+
+`pxr_get_variables()` (required: `tab`) lists a table's variables with code,
+label, number of values and role. The column `elimination` says which variables
+can be left out of a query, and `role` which one is the time variable, where
+`"9999"` means the latest period. `pxr_get_metadata()` gives the whole metadata
+as a list, among other things the title and the time of the latest update.
+
+```{r, code = exempel("pxr_get_variables"), eval = FALSE}
+```
+
+```{r, code = exempel("pxr_get_metadata"), eval = FALSE}
 ```
 
 ## Labels and codes of the variables
@@ -166,6 +200,31 @@ per variable (required: `tab`).
 ```
 
 ```{r, code = exempel("pxr_get_all_codes"), eval = FALSE}
+```
+
+## Code lists and aggregations
+
+In PxWeb API v2 a variable can have code lists: value sets, other selections of
+its values such as only the counties, and aggregations, values grouped into
+larger units such as local labour-market areas. `pxr_list_codelists()` (required:
+`tab`) lists them, and `pxr_get_codelist()` (required: `codelist_id`) fetches one
+by its id, without a table. Use the id of an aggregation in `include_aggregations`
+in `pxr_pxweb2_get_data()` to fetch data for the grouped units. Other providers have
+no code lists; there `pxr_list_codelists()` gives no rows and `pxr_get_codelist()`
+an error.
+
+```{r, code = exempel("pxr_list_codelists"), eval = FALSE}
+```
+
+```{r, code = exempel("pxr_get_codelist"), eval = FALSE}
+```
+
+`pxr_get_values()` (required: `tab`) gives the values of the variables as a tibble
+per variable with code, label and type. Unlike `pxr_get_all_codes()` it also lists
+the aggregations, by default only their ids and with
+`include_aggregations` also their values and the codes they group.
+
+```{r, code = exempel("pxr_get_values"), eval = FALSE}
 ```
 
 ## Comments on a table
@@ -222,6 +281,26 @@ only labels are returned; `code_variables` adds a code column,
 ```{r, code = exempel("pxr_pxweb2_get_data"), eval = FALSE}
 ```
 
+### Code to start from
+
+Three functions give code to paste into a script. `pxr_url_to_query()` (required:
+`url`) turns the GET URL of a selection in a PxWeb API v2, at Statistics Sweden
+shown under *Spara* -> *API-uttag* -> *GET*, into a table id and a query, so a
+selection made in the statistical database can be fetched in R.
+`pxr_query_list_template()` writes a query with every variable of a table, and
+`pxr_data_script_template()` a whole `pxr_pxweb2_get_data()` call with the table's
+title as a comment (both required: `tab`). The graphical interface below does the
+same with values you choose.
+
+```{r, code = exempel("pxr_url_to_query"), eval = FALSE}
+```
+
+```{r, code = exempel("pxr_query_list_template"), eval = FALSE}
+```
+
+```{r, code = exempel("pxr_data_script_template"), eval = FALSE}
+```
+
 ## Several tables
 
 Give `table` a vector of ids and each table is called with the variables and
@@ -231,7 +310,10 @@ and 2024 and the second with 2025. A table with none of the values asked for in 
 variable it can eliminate is called without the variable, so its rows cover all
 values of that variable. A table is not called if it lacks the values of a variable
 it requires, if such a variable is `NA`, or if it lacks the values of a region.
-`"9999"` is each table's own latest period. Messages say what was done. The results
+`"9999"` is each table's own latest period. With `latest_period_across = "any"` it is
+instead the latest period in any of the tables, and a table that has neither it nor
+any other period asked for is not fetched; with `"common"` it is the latest period that all the tables have. Messages
+say what was done. The results
 are combined with
 `dplyr::bind_rows()`, and the first column, `table_id`, says where a row comes
 from. Columns that only some tables have are `NA` in the rows of the other tables,
@@ -256,11 +338,22 @@ RStudio it is also an addin, `pxweb2_gui_addin()`. See
 |---|---|---|
 | `pxr_get_all_tabs()` | All tables of a provider, with update dates | – |
 | `pxr_search_tabs()` | Tables whose names contain a text | `search_str` |
+| `pxr_table_exists()` | Whether tables exist | `tab` |
+| `pxr_table_updated()` | When tables were last updated | `tab` |
+| `pxr_table_needs_update()` | Whether tables have been updated since a given time | `tab`, `reference_datetime` |
+| `pxr_get_variables()` | The variables of a table, with role and number of values | `tab` |
+| `pxr_get_metadata()` | The metadata of a table | `tab` |
 | `pxr_get_labels()` | Labels of a variable, filtered by text | `tab`, `var` |
 | `pxr_get_codes()` | Codes of a variable, filtered by text | `tab`, `var` |
 | `pxr_get_all_labels()` | All labels of a table, per variable | `tab` |
 | `pxr_get_all_codes()` | All codes of a table, per variable | `tab` |
+| `pxr_get_values()` | Values of the variables, with aggregations | `tab` |
+| `pxr_list_codelists()` | The code lists of a table | `tab` |
+| `pxr_get_codelist()` | One code list | `codelist_id` |
 | `pxr_get_comments()` | Comments on a table, its variables and values | `tab` |
 | `pxr_pxweb2_get_data()` | Fetch data | `table` |
+| `pxr_url_to_query()` | Table and query from a GET URL | `url` |
+| `pxr_query_list_template()` | Query template for a table | `tab` |
+| `pxr_data_script_template()` | Ready-made data call for a table | `tab` |
 | `pxweb2_gui()` | Open the graphical interface | – |
 | `pxweb2_gui_addin()` | RStudio addin: statistics table to code | – |

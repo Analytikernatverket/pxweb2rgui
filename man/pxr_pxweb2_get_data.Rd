@@ -21,7 +21,8 @@ pxr_pxweb2_get_data(
   include_aggregations = "none",
   auto_limit = 30L,
   code_variables = NULL,
-  quiet = FALSE
+  quiet = FALSE,
+  latest_period_across = "table"
 )
 }
 \arguments{
@@ -90,9 +91,9 @@ for regions and variables whose metadata says that the code is shown with the
 value. Other labels are left as they are, e.g. \code{"20 år"} with the code \code{20}.}
 
 \item{latest_period_code}{Code that in a query means "fetch the latest time
-period". With several tables, each table gets its own latest period. It only
-applies to a table's time variable; elsewhere it is an ordinary code. \code{NULL}
-disables the feature.}
+period". With several tables, \code{latest_period_across} decides which period that
+is. It only applies to a table's time variable; elsewhere it is an ordinary
+code. \code{NULL} disables the feature.}
 
 \item{allow_api_wildcards}{If \code{TRUE}, \code{"*"} in queries is passed on as an API
 wildcard instead of being matched against valid values.}
@@ -134,6 +135,22 @@ error, mismatched result structures across tables) are never suppressed -
 \code{quiet} only silences messages about things the query was already
 designed to expect, which is typically the case in a finished, tested
 script. Default \code{FALSE} keeps today's behaviour.}
+
+\item{latest_period_across}{Which period \code{latest_period_code} means when several
+tables are fetched at once:
+\itemize{
+\item \code{"table"} (the default): each table's own latest period.
+\item \code{"any"}: the latest period in any of the tables. A table that has neither
+it nor any other period asked for is not fetched, and a message says so.
+\item \code{"common"}: the latest period that every table has. It is an error if the
+tables have no period in common.
+}
+
+The periods are compared as text, so the tables should have the same kind of
+periods, e.g. years. Only the tables whose time variable is asked for
+\code{latest_period_code} are compared. With one table the argument has no
+effect. \code{"any"} and \code{"common"} need \code{query} as a named list; a query in the
+PxWeb format (\code{selection}) gives an error.}
 }
 \value{
 A \code{tibble} with the fetched data. With several tables, the first
@@ -208,6 +225,16 @@ pxr_pxweb2_get_data(
                ContentsCode = c("000007ME", "BE0101N1"), Tid = c("2024", "2025"))
 )
 
+# "9999" with several tables: by default each table gets its own latest year.
+# With latest_period_across = "any" it is the latest year in any of the tables,
+# 2025, and TAB638, which lacks it, is not fetched.
+pxr_pxweb2_get_data(
+  c("TAB5557", "TAB638"),
+  query = list(Region = "20", Civilstand = "OG", Alder = "20", Kon = "*",
+               ContentsCode = c("000007ME", "BE0101N1"), Tid = "9999"),
+  latest_period_across = "any"
+)
+
 # Another provider: Statistics Norway, population of Oslo in the latest year
 pxr_pxweb2_get_data(
   "07459",
@@ -235,8 +262,8 @@ pxr_pxweb2_get_data(
 
 # Region Västra Götaland: one provider per database
 pxr_pxweb2_get_data(
-  "Arbetsmarknad/forvarvsfrekvens.px",
-  query = list(tid = "2000", region = "Sverige", `kön` = "män", `ålder` = "20-64"),
+  "Pendling/pendling.px",
+  query = list(tid = "9999", region = "Ale", `kön` = "båda könen", pendlingstyp = "*"),
   base_url = "vgr_arbetsmarknad"
 )
 

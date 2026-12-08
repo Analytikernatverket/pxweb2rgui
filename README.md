@@ -274,6 +274,10 @@ Därför gäller i gränssnittet:
   namnen i `query`. Regioner slås aldrig ihop på namn.
 
 `"9999"` är varje tabells egen senaste period, och gäller bara tabellens tidsvariabel.
+Med `latest_period_across = "any"` i `pxr_pxweb2_get_data()` är det i stället den senaste
+perioden i någon av tabellerna, och tabeller som saknar den hämtas inte. Med `"common"`
+är det den senaste period som alla tabellerna har. Med flera tabeller räknas bara de vars tidsvariabel ges `"9999"`, och frågan
+  måste vara en namngiven lista.
 
 ## Funktioner
 
@@ -286,20 +290,84 @@ och gränssnittet används.
 |---|---|---|
 | `pxr_get_all_tabs()` | Alla tabeller hos en leverantör, med uppdateringsdatum | – |
 | `pxr_search_tabs()` | Tabeller vars namn innehåller en text | `search_str` |
+| `pxr_table_exists()` | Om tabeller finns | `tab` |
+| `pxr_table_updated()` | När tabeller senast uppdaterades | `tab` |
+| `pxr_table_needs_update()` | Om tabeller uppdaterats efter en viss tidpunkt | `tab`, `reference_datetime` |
+| `pxr_get_variables()` | En tabells variabler, med roll och antal värden | `tab` |
+| `pxr_get_metadata()` | En tabells metadata | `tab` |
 | `pxr_get_labels()` | Etiketter för en variabel, filtrerade på text | `tab`, `var` |
 | `pxr_get_codes()` | Koder för en variabel, filtrerade på text | `tab`, `var` |
 | `pxr_get_all_labels()` | Alla etiketter i en tabell, per variabel | `tab` |
 | `pxr_get_all_codes()` | Alla koder i en tabell, per variabel | `tab` |
+| `pxr_get_values()` | Variablernas värden, med aggregeringar | `tab` |
+| `pxr_list_codelists()` | En tabells kodlistor (värdemängder och aggregeringar) | `tab` |
+| `pxr_get_codelist()` | En kodlista, till exempel alla kommuner | `codelist_id` |
 | `pxr_get_comments()` | Kommentarer till en tabell, dess variabler och värden | `tab` |
 | `pxr_pxweb2_get_data()` | Hämta data | `table` |
+| `pxr_url_to_query()` | Tabell och fråga ur en GET-länk från PxWeb API v2 | `url` |
+| `pxr_query_list_template()` | Frågemall med alla variabler i en tabell | `tab` |
+| `pxr_data_script_template()` | Färdigt anrop till `pxr_pxweb2_get_data()` för en tabell | `tab` |
 | `pxweb2_gui()` | Öppna det grafiska gränssnittet | – |
 | `pxweb2_gui_addin()` | RStudio-addin: statistiktabell till kod | – |
 
-Övriga funktioner från pxweb2r, till exempel `pxweb2_get_metadata()` och
-`pxweb2_search_tables()`, är interna från version 0.3.0. De nås vid behov med
-`pxweb2rgui:::`.
+Funktionerna från och med `pxr_table_exists()` till `pxr_get_codelist()` och de tre
+sista `pxr_`-funktionerna kommer från Peter Möllers paket
+[pxweb2r](https://github.com/FaluPeppe/pxweb2r), med samma argument som paketets
+övriga `pxr_`-funktioner (`provider`, `tab`, `lang`). Kodlistor och aggregeringar finns
+bara i PxWeb API v2. Övriga interna funktioner, till exempel `pxweb2_search_tables()`,
+nås vid behov med `pxweb2rgui:::`.
 
 ## Versionshistorik
+
+### 0.24.0 (2026-12-08)
+
+#### Nytt
+
+Funktionaliteten i Peter Möllers pxweb2r (version 0.0.0.9000, commit `33d7089`) finns nu
+som exporterade `pxr_`-funktioner. De fungerar hos alla leverantörer där API:et har det
+som behövs.
+
+* `pxr_get_metadata()` och `pxr_get_variables()`: en tabells metadata och en tabell över
+  dess variabler med roll, antal värden och om de kan utelämnas.
+* `pxr_table_exists()`, `pxr_table_updated()` och `pxr_table_needs_update()`: om tabeller
+  finns, när de senast uppdaterades och om de uppdaterats efter en viss tidpunkt. De tar
+  flera tabell-id. `reference_datetime` kan vara text, `Date` eller `POSIXct`.
+* `pxr_list_codelists()` och `pxr_get_codelist()`: en tabells kodlistor och en kodlista
+  efter id, till exempel `"vs_RegionKommun07"` (bara PxWeb API v2).
+* `pxr_get_values()`: variablernas värden som en tibble per variabel, med aggregeringarna.
+* `pxr_url_to_query()`: tabell och fråga ur en GET-länk från PxWeb API v2, till exempel
+  SCB:s "Spara -> API-uttag -> GET".
+* `pxr_query_list_template()` och `pxr_data_script_template()`: en frågemall och ett
+  färdigt anrop till `pxr_pxweb2_get_data()` som text. En leverantör skrivs med sitt id,
+  till exempel `base_url = "scb"`, i stället för hela adressen.
+* `pxr_pxweb2_get_data()`: nytt argument `latest_period_across` för `"9999"` med flera
+  tabeller. `"table"` (förval) är som tidigare varje tabells egen senaste period, `"any"`
+  den senaste perioden i någon tabell (en tabell som varken har den eller någon annan
+  av de begärda perioderna hämtas inte) och `"common"` den senaste period som alla
+  tabellerna har.
+* `pxr_get_all_tabs()` och `pxr_search_tabs()`: nytt argument `include_discontinued`. Med
+  `TRUE` kommer även avslutade tabeller med, och kolumnen `discontinued` läggs till.
+  Förvalet `FALSE` ger samma lista som tidigare.
+
+#### Ändrat
+
+* Stora hämtningar delas upp som i pxweb2r. En variabel som är för stor även med ett
+  enda värde delas efter de andra variablerna i stället för först, och värdena delas i
+  lika stora grupper. Det ger lika många eller färre anrop, till exempel 3 i stället för 4
+  för 2 regioner, 400 perioder och 400 innehåll, och uppdelningen räknas ut snabbare.
+  Specialvärden som `top(10)` delas inte. Resultatet är detsamma.
+
+#### Rättat
+
+* `pxr_url_to_query()` (och den inbyggda tolkningen av GET-länkar): `top(5,2)` och
+  `range(2000,2010)` delas inte längre vid kommatecknet, och `valueCodes[...]` läses
+  oavsett skiftläge.
+* `pxr_get_labels()`, `pxr_get_all_codes()` och de andra funktionerna i samma familj tar
+  nu leverantörens fullständiga namn, som de andra `pxr_`-funktionerna.
+* `pxr_get_values()` med `var` och en namngiven `include_aggregations` gav fel om en
+  variabel i `include_aggregations` inte fanns i `var`. Den ignoreras nu.
+* Frågemallarna skriver variabelnamn som inte är giltiga R-namn inom backticks.
+* Exemplet med Västra Götalandsregionens databas använde en tabell som inte längre finns.
 
 ### 0.23.2 (2026-11-16)
 

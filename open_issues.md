@@ -1,0 +1,64 @@
+# Öppna frågor
+
+Det som hittats vid granskning men inte rättats. Datum, var det hittades och status.
+
+## Från version 0.24.0 (2026-12-08)
+
+### Fanns före, inte rättat
+
+- **Aggregeringskoder med avslutande blanksteg** (`pxweb2_get_values()`, R/pxweb2r.R).
+  SCB skickar vissa aggregeringskoder med blanksteg, t.ex. `"LA1801 "` i
+  `agg_RegionLA2018`, och data-API:t kräver dem så (`"LA1801"` ger HTTP 400 "Non-existent
+  value", provat live 2026-12-08). `pxweb2_get_codelist()` tar bort blankstegen, så koder
+  därifrån fungerar inte i en hämtning, och valideringen stoppar `"LA1801"`. En lösning är
+  att jämföra koderna utan blanksteg men skicka API:ts egen kod. Exemplet till
+  `pxr_list_codelists()` använder därför koderna från `pxr_get_values()`. Status: öppen.
+- **API v1: uppdateringstiden är lokal tid** (R/pxweb1.R, `pxr_table_updated()`). Tiden
+  kommer från mappförteckningen och får ett `Z` som om den vore UTC, så
+  `pxr_table_needs_update()` kan ta fel med en–två timmar nära gränsen. Står nu i
+  `@return`. Status: dokumenterat, inte rättat.
+- **Frågemallarna** (`pxweb2_query_list_template()`, `pxweb2_data_script_template()`):
+  `overrides = list(Tid = c("2020", NA))` skriver texten `"NA"`, `default_value = NULL`
+  ger `c()` och `overrides` med fel skiftläge (`region`) ignoreras tyst, medan `var` i
+  `pxr_get_values()` är skiftlägesokänsligt. `object_name` valideras inte. Hittat av
+  behavior-verifier. Status: öppen.
+- **`pxr_url_to_query()`**: en tom länk, `valuecodes[Region]=` och en variabel som anges
+  två gånger ger `""` respektive dubbla namn utan varning. Status: öppen.
+- **Enhetlighet i `pxr_`-familjen** (consistency-checker): tre olika valideringar och
+  felmeddelanden för `tab` (`.pxr_metadata`, `pxr_get_comments`, `.pxr_one_tab`),
+  `pxr_get_all_tabs()` ger data.frame med svenska kolumnnamn medan de nya ger tibbles med
+  engelska, `pxr_pxweb2_get_data()` har `table`/`base_url` i stället för `provider`/`tab`
+  och felmeddelandet `"table_id must be supplied"` för argumentet `table`, och
+  `search_str` står efter `lang`. Namnbyten är bakåtinkompatibla och kräver beslut.
+  Status: kräver beslut.
+
+### Nytt i 0.24.0, avsiktligt så här
+
+- **`latest_period_across` jämför perioder som text** (`.pxweb2_latest_across()`). För år,
+  månader (`2025M09`) och kvartal blir ordningen rätt. Koder som är löpnummer (som hos
+  Jordbruksverket) kan sorteras fel, till skillnad från `.pxweb2_resolve_latest_period()`,
+  som använder tabellens ordning. Står i `@param`. Status: dokumenterat.
+
+- **`latest_period_across` och `on_all_values_invalid = "*"`**: en tabell som saknar den
+  valda perioden hämtas inte, i stället för att få alla sina perioder som `"*"` annars ger.
+  Följer dokumentationen för `latest_period_across` (refuter). Status: avsiktligt.
+- **`.pxr_utc_text()`** ger `NA` för ovanliga ISO-former: offset med bara timmar (`+02`),
+  tid utan sekunder och mellanslag i stället för `T`. Inget av de nuvarande API:erna ger
+  dem (refuter). Status: öppen.
+- **Felet för `latest_period_across` med en fråga i PxWeb-format** ges först när alla
+  tabellers metadata har hämtats. Det kunde ges före hämtningen (refuter runda 2).
+  Status: öppen.
+- **Testet för backticks** prövar bara `.pxweb2_r_name()`, inte att mallarna anropar den
+  (refuter; mallarna provades för hand). Status: öppen.
+
+### Förenklingar som inte gjordes (simplify, 2026-12-08)
+
+- `unname()` inne i `pxweb2_get_variables()` i stället för i `pxr_get_variables()`:
+  skulle ändra den interna funktionens resultat för gränssnittet.
+- Normalisera `discontinued` i `pxweb2_search_tables()` i stället för i `.pxr_tabs()`:
+  ändrar en intern funktion som katalogen i gränssnittet också använder.
+- Gemensam jämförelse för `needs_update` med den interna `pxweb2_table_needs_update()`.
+- Slå ihop `.pxr_one_tab()` och `.pxr_tabs_arg()`: felmeddelandena skiljer sig avsiktligt.
+- Parallella HTTP-anrop i `pxr_table_exists()`/`pxr_table_updated()`: skonar servrarna.
+- `.pxweb2_time_codes()` kunde läsa `metadata$role$time` direkt i stället för att anropa
+  `pxweb2_get_variables()`: liten vinst, och rollen härleds på samma sätt där.

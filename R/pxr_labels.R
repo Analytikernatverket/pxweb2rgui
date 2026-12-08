@@ -5,7 +5,7 @@
   if (missing(provider) || is.null(provider)) stop("provider must be supplied", call. = FALSE)
   if (missing(tab) || is.null(tab)) stop("tab must be supplied", call. = FALSE)
   if (is.list(tab)) return(tab)
-  pxweb2_get_metadata(unique(tab), base_url = pxweb2_base_url(provider), lang = lang)
+  pxweb2_get_metadata(unique(tab), base_url = .pxr_tables_url(provider), lang = lang)
 }
 
 # The dimensions in the table's order (metadata$id)

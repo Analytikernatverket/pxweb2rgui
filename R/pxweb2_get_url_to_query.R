@@ -28,20 +28,18 @@ pxweb2_GET_url_to_px <- function(url){
   params <- sub("%5B", "[", params, ignore.case = TRUE)
   params <- sub("%5D", "]", params, ignore.case = TRUE)
 
+  # the parameter names are matched regardless of case (valuecodes, valueCodes)
   param_values <- function(prefix) {
-    x <- grep(paste0("^", prefix, "\\["), params, value = TRUE)
-    keys <- utils::URLdecode(sub(paste0("^", prefix, "\\[([^]]+)\\]=.*$"), "\\1", x))
-    vals <- utils::URLdecode(sub(paste0("^", prefix, "\\[[^]]+\\]=(.*)$"), "\\1", x))
+    x <- grep(paste0("^", prefix, "\\["), params, value = TRUE, ignore.case = TRUE)
+    keys <- utils::URLdecode(sub(paste0("^", prefix, "\\[([^]]+)\\]=.*$"), "\\1", x, ignore.case = TRUE))
+    vals <- utils::URLdecode(sub(paste0("^", prefix, "\\[[^]]+\\]=(.*)$"), "\\1", x, ignore.case = TRUE))
     stats::setNames(vals, keys)
   }
 
   vals <- param_values("valuecodes")
+  # split on commas, but not on those inside top(5,2) or range(2000,2010)
   query <- lapply(unname(vals), function(x){
-    if(grepl(",", x, fixed = TRUE)){
-      trimws(strsplit(x, ",", fixed = TRUE)[[1]])
-    } else {
-      x
-    }
+    if (grepl(",", x, fixed = TRUE)) trimws(strsplit(x, ",(?![^(]*\\))", perl = TRUE)[[1]]) else x
   })
   names(query) <- names(vals)
 

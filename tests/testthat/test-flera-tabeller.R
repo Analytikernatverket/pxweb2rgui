@@ -722,3 +722,98 @@ test_that("trädet markerar alla valda tabeller", {
   expect_identical(lengths(regmatches(html, gregexpr("px-selected", html))), 2L)
   expect_match(px_tree_js, "e.ctrlKey", fixed = TRUE)
 })
+
+test_that("latest_period_across = \"table\" lets each table resolve 9999 itself", {
+  r <- ft_hamta(list(Region = "00", ContentsCode = "N1", Tid = "9999"), quiet = TRUE)
+  expect_identical(r$anrop$A$query$Tid, "9999")
+  expect_identical(r$anrop$B$query$Tid, "9999")
+})
+
+test_that("latest_period_across = \"any\" uses the latest period of any table", {
+  expect_message(
+    r <- ft_hamta(list(Region = "00", ContentsCode = "N1", Tid = "9999"), latest_period_across = "any"),
+    "Table A is not fetched: it lacks 2025"
+  )
+  expect_named(r$anrop, "B")
+  expect_identical(r$anrop$B$query$Tid, "2025")
+  expect_identical(r$data$table_id, "B")
+})
+
+test_that("latest_period_across = \"common\" needs a period that every table has", {
+  expect_error(
+    ft_hamta(list(Region = "00", ContentsCode = "N1", Tid = "9999"), latest_period_across = "common", quiet = TRUE),
+    "no time period in common"
+  )
+  anrop <- list()
+  local_mocked_bindings(
+    pxweb2_get_metadata = function(table_id, ...) {
+      m <- ft_meta(if (table_id == "A") "A" else "B")
+      if (table_id == "C") m$dimension$Tid$category$label <- list("2024" = "2024", "2025" = "2025")
+      if (table_id == "C") m$dimension$Tid$category$index <- list("2024" = 0, "2025" = 1)
+      m$extension$px$tableid <- table_id
+      m
+    },
+    pxr_pxweb2_get_data = function(table, query, ...) {
+      anrop[[table$extension$px$tableid]] <<- query
+      tibble::tibble(value = 1)
+    }
+  )
+  res <- .pxweb2_get_multiple_tables(c("A", "C"), query = list(Region = "00", ContentsCode = "N1", Tid = "9999"),
+                                     lang = "sv", base_url = ft_url, quiet = TRUE, latest_period_across = "common")
+  expect_identical(anrop$A$Tid, "2024")
+  expect_identical(anrop$C$Tid, "2024")
+  # "any" picks 2025, which only C has
+  anrop <- list()
+  .pxweb2_get_multiple_tables(c("A", "C"), query = list(Region = "00", ContentsCode = "N1", Tid = "9999"),
+                              lang = "sv", base_url = ft_url, quiet = TRUE, latest_period_across = "any")
+  expect_named(anrop, "C")
+  expect_identical(anrop$C$Tid, "2025")
+})
+
+test_that("latest_period_across only touches 9999 in the time variable", {
+  r <- ft_hamta(list(Region = "00", ContentsCode = "N1", Tid = c("2024", "2025")),
+                latest_period_across = "any", quiet = TRUE)
+  expect_identical(r$anrop$A$query$Tid, "2024")
+  expect_identical(r$anrop$B$query$Tid, "2025")
+  expect_error(pxr_pxweb2_get_data(c("A", "B"), latest_period_across = "senaste"),
+               "latest_period_across must be")
+})
+
+# regression (code-review 2026-12-08): 9999 outside the time variable turned the
+# mode on and every table without the chosen period was dropped
+test_that("latest_period_across ignores 9999 outside the time variable", {
+  r <- ft_hamta(list(Region = c("00", "9999"), ContentsCode = "N1", Tid = c("2024", "2025")),
+                latest_period_across = "any", quiet = TRUE)
+  expect_named(r$anrop, c("A", "B"))
+  expect_identical(r$anrop$A$query$Tid, "2024")
+  expect_identical(r$anrop$B$query$Tid, "2025")
+})
+
+# regression (code-review 2026-12-08): a table that lacked the chosen period was
+# dropped even when it had the other periods asked for
+test_that("latest_period_across keeps a table that has the other periods asked for", {
+  r <- ft_hamta(list(Region = "00", ContentsCode = "N1", Tid = c("2024", "9999")),
+                latest_period_across = "any", quiet = TRUE)
+  expect_named(r$anrop, c("A", "B"))
+  expect_identical(r$anrop$A$query$Tid, "2024")
+  expect_identical(r$anrop$B$query$Tid, "2025")
+})
+
+test_that(".pxweb2_latest_across compares periods and leaves out tables without time", {
+  p <- list(A = c("2023", "2024"), B = c("2024", "2025"), C = character())
+  expect_identical(.pxweb2_latest_across(p, "any"), "2025")
+  expect_identical(.pxweb2_latest_across(p, "common"), "2024")
+  expect_identical(.pxweb2_latest_across(list(A = c("2025M01", "2025M12", "2025M02")), "any"), "2025M12")
+  expect_error(.pxweb2_latest_across(list(A = character()), "any"), "has a time variable")
+})
+# regression (refuter 2026-12-08): with a query in the PxWeb format the argument
+# was turned off without a word
+test_that("latest_period_across needs a named-list query", {
+  q <- list(selection = list(
+    list(variableCode = "Region", valueCodes = list("00")),
+    list(variableCode = "ContentsCode", valueCodes = list("N1")),
+    list(variableCode = "Tid", valueCodes = list("9999"))
+  ))
+  expect_error(ft_hamta(q, latest_period_across = "common", quiet = TRUE), "named list")
+  expect_error(ft_hamta(q, latest_period_across = "any", quiet = TRUE), "named list")
+})
