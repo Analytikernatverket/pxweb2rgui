@@ -77,11 +77,19 @@ case:
 | `"kulturanalys"` | Swedish Agency for Cultural Policy Analysis | v1 |
 | `"lansstyrelsen"` | County Administrative Boards: environment of the forest landscape | v1 |
 | `"helsingborg"` | City of Helsingborg | v1 |
+| `"karlstad"` | Karlstad Municipality | v1 |
+| `"linkoping"` and others | Linköping Municipality, twelve databases | v1 |
 | `"norrkoping_arbetsmarknad"` and others | Norrköping Municipality, nine databases | v1 |
 | `"orebro"` | Örebro Municipality | v1 |
 
 The municipalities, Kulturanalys and the County Administrative Boards are in
-Swedish only. Norrköping has one provider per database: `"norrkoping_arbetsmarknad"`,
+Swedish only, and the interface gathers the municipalities under the heading
+"Kommuner". Linköping has one provider per database: `"linkoping"` (the whole
+municipality), `"linkoping_basomraden"`, `"linkoping_delomraden"`,
+`"linkoping_sureg14"`, `"linkoping_regso"`, `"linkoping_geoutskott"`,
+`"linkoping_suregsoc"`, `"linkoping_samlad_planering"`,
+`"linkoping_skolkvalitet"`, `"linkoping_enkater"`, `"linkoping_ungdom"` and
+`"linkoping_omvarld"`. So has Norrköping: `"norrkoping_arbetsmarknad"`,
 `"norrkoping_befolkning"`, `"norrkoping_bilinnehav"`, `"norrkoping_boende"`,
 `"norrkoping_flyttningar"`, `"norrkoping_folkhalsa"`, `"norrkoping_inkomster"`,
 `"norrkoping_skola"` and `"norrkoping_utbildning"`. Its server blocks for a while

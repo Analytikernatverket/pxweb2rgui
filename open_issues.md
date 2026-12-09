@@ -31,8 +31,10 @@ Underlag: skripten och utdata i `H:/R/agent_workspace/pxweb2rgui_0.25.0_kommuner
   de mappar som inte gick att läsa svarade 400 eller 404; annars hade varje anrop läst
   alla mappar igen. Den varnar en gång per session.
   Skogsstyrelsen kunde inte kontrolleras: servern bröt anslutningen under
-  TLS-handskakningen 2026-12-09, också för webbgränssnittet. Status: rättat, Skogsstyrelsen
-  och Karlstad/Linköping (som kanske fungerar nu) behöver kontrolleras igen.
+  TLS-handskakningen 2026-12-09, också för webbgränssnittet. Karlstad (139 tabeller) och
+  Linköpings tolv databaser (1 638 tabeller) kontrollerades igen med mapparna: alla
+  tabeller gick att hämta, och de är nu inbyggda. Status: rättat, Skogsstyrelsen behöver
+  kontrolleras igen.
 - **Ett svar som är en HTML-sida ger ett otydligt fel.** När Norrköpings server spärrar
   täta anrop svarar den med en HTML-sida, "Request Rejected", och paketet visar
   `lexical error: invalid char in json text`. Ett meddelande om att servern avvisade

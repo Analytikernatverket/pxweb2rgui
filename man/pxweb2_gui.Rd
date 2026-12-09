@@ -25,8 +25,8 @@ som skriver koden i det aktiva skriptet i RStudio.}
 \code{"vgr_gransregional"}, \code{"vgr_personal"}, \code{"nordicstats"}, \code{"csn"},
 \code{"energimyndigheten"}, \code{"mcf"}, \code{"skogsstyrelsen"}, \code{"skogsstyrelsen_d"},
 \code{"slu_skog"}, \code{"kulturanalys"}, \code{"lansstyrelsen"} eller en kommuns databas:
-\code{"helsingborg"}, \code{"orebro"} och de som börjar med
-\code{"norrkoping_"} (se
+\code{"helsingborg"}, \code{"karlstad"}, \code{"orebro"} och de som börjar med
+\code{"linkoping"} eller \code{"norrkoping_"} (se
 argumentet \code{base_url} i \code{\link[=pxr_pxweb2_get_data]{pxr_pxweb2_get_data()}}). Standard är
 \code{getOption("pxweb2rgui.provider", "scb")}.}
 }

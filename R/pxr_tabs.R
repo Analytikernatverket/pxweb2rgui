@@ -116,8 +116,13 @@
 #'   * `"lansstyrelsen"`: the County Administrative Boards' joint database on
 #'     the environment of the forest landscape (API v1, Swedish only)
 #'   * Swedish municipalities, one id per database (API v1, Swedish only):
-#'     `"helsingborg"`,
-#'     `"orebro"`, and the databases of Norrkoping: `"norrkoping_arbetsmarknad"`,
+#'     `"helsingborg"`, `"karlstad"`, `"orebro"`, the databases of Linkoping:
+#'     `"linkoping"` (the whole municipality), `"linkoping_basomraden"`,
+#'     `"linkoping_delomraden"`, `"linkoping_sureg14"`, `"linkoping_regso"`,
+#'     `"linkoping_geoutskott"`, `"linkoping_suregsoc"`,
+#'     `"linkoping_samlad_planering"`, `"linkoping_skolkvalitet"`,
+#'     `"linkoping_enkater"`, `"linkoping_ungdom"`, `"linkoping_omvarld"`, and the
+#'     databases of Norrkoping: `"norrkoping_arbetsmarknad"`,
 #'     `"norrkoping_befolkning"`, `"norrkoping_bilinnehav"`, `"norrkoping_boende"`,
 #'     `"norrkoping_flyttningar"`, `"norrkoping_folkhalsa"`,
 #'     `"norrkoping_inkomster"`, `"norrkoping_skola"`, `"norrkoping_utbildning"`

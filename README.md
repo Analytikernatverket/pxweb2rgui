@@ -116,26 +116,36 @@ bokstäver.
 | `"kulturanalys"` | Myndigheten för kulturanalys, Sverige | v1 |
 | `"lansstyrelsen"` | Länsstyrelserna: Miljötillståndet i skogslandskapet, Sverige | v1 |
 | `"helsingborg"` | Helsingborgs stad | v1 |
+| `"karlstad"` | Karlstads kommun | v1 |
+| `"linkoping"` med flera | Linköpings kommun, tolv databaser (se nedan) | v1 |
 | `"norrkoping_arbetsmarknad"` med flera | Norrköpings kommun, nio databaser (se nedan) | v1 |
 | `"orebro"` | Örebro kommun | v1 |
 
 Västra Götalandsregionens server har fem databaser, och varje databas är en egen
 leverantör. Flera tabeller i samma anrop måste därför ligga i samma databas. Samma sak
-gäller Skogsstyrelsens två databaser och Norrköpings nio:
-`"norrkoping_arbetsmarknad"`, `"norrkoping_befolkning"`, `"norrkoping_bilinnehav"`,
-`"norrkoping_boende"`, `"norrkoping_flyttningar"`, `"norrkoping_folkhalsa"`,
-`"norrkoping_inkomster"`, `"norrkoping_skola"` och `"norrkoping_utbildning"`.
+gäller Skogsstyrelsens två databaser, Linköpings tolv och Norrköpings nio.
+
+- Linköping: `"linkoping"` (hela kommunen), `"linkoping_basomraden"`,
+  `"linkoping_delomraden"`, `"linkoping_sureg14"` (grupperade delområden),
+  `"linkoping_regso"`, `"linkoping_geoutskott"`, `"linkoping_suregsoc"` (sociala
+  ansvarsområden), `"linkoping_samlad_planering"`, `"linkoping_skolkvalitet"`,
+  `"linkoping_enkater"`, `"linkoping_ungdom"` (ungdomsundersökningar) och
+  `"linkoping_omvarld"`.
+- Norrköping: `"norrkoping_arbetsmarknad"`, `"norrkoping_befolkning"`,
+  `"norrkoping_bilinnehav"`, `"norrkoping_boende"`, `"norrkoping_flyttningar"`,
+  `"norrkoping_folkhalsa"`, `"norrkoping_inkomster"`, `"norrkoping_skola"` och
+  `"norrkoping_utbildning"`.
+
+I gränssnittet står kommunerna samlade under rubriken "Kommuner" i listan
+"Statistikleverantör".
 
 Kommunerna, Kulturanalys och Länsstyrelserna finns bara på svenska. Av kommunerna
 finns bara de med där alla databaser gick att läsa och alla tabeller att hämta
 (kontrollerat 2026-12-09). Norrköpings server spärrar en stund om många anrop görs
 tätt, till exempel när flera databaser läses direkt efter varandra; vänta då en stund
-och försök igen. Uppsala, Karlstad, Linköping och Göteborg har PxWeb men finns inte
-med: Uppsalas API svarar inte, och i Göteborg svarar en av tre databaser inte. Karlstad
-och Linköping kontrollerades när paketet byggde tabellistan av webbplatsens söktjänst,
-som listade tabeller som inte längre finns. Nu läses listan av mapparna, men de två har
-inte kontrollerats igen. De går ändå att lägga till med `pxr_add_provider()` för den som
-vill prova.
+och försök igen. Uppsala och Göteborg har PxWeb men finns inte med: Uppsalas API
+svarar inte, och i Göteborg svarar en av tre databaser inte. De går ändå att lägga
+till med `pxr_add_provider()` för den som vill prova.
 
 Myndigheten för civilt försvar hette tidigare MSB. Det gamla namnet `"msb"` fungerar
 också i funktionerna, men gränssnittets lista visar bara `"mcf"`.
@@ -255,6 +265,8 @@ pxr_pxweb2_get_data(
 | `"kulturanalys"` | Myndigheten för kulturanalys, kulturarv, museer och offentliga kulturutgifter (bara svenska) |
 | `"lansstyrelsen"` | Länsstyrelserna, miljötillståndet i skogslandskapet (bara svenska) |
 | `"helsingborg"` | Helsingborgs stad (bara svenska) |
+| `"karlstad"` | Karlstads kommun (bara svenska) |
+| `"linkoping"`, `"linkoping_..."` | Linköpings kommun, tolv databaser (bara svenska) |
 | `"norrkoping_..."` | Norrköpings kommun, nio databaser (bara svenska) |
 | `"orebro"` | Örebro kommun (bara svenska) |
 
@@ -433,12 +445,15 @@ nås vid behov med `pxweb2rgui:::`.
 * Nya inbyggda leverantörer med PxWeb API v1, alla bara på svenska:
   `"kulturanalys"` (Myndigheten för kulturanalys), `"lansstyrelsen"` (Länsstyrelsernas
   gemensamma databas om miljötillståndet i skogslandskapet) och kommunerna Helsingborg
-  (`"helsingborg"`), Norrköping (nio databaser, `"norrkoping_arbetsmarknad"` med flera) och Örebro
-  (`"orebro"`). Alla tabeller hos dem gick att hämta vid kontrollen 2026-12-09. Uppsala,
-  Karlstad, Linköping och Göteborg finns inte med, eftersom anropen inte fungerade; README
-  förklarar varför.
+  (`"helsingborg"`), Karlstad (`"karlstad"`), Linköping (tolv databaser, `"linkoping"`
+  med flera), Norrköping (nio databaser, `"norrkoping_arbetsmarknad"` med flera) och
+  Örebro (`"orebro"`). Alla tabeller hos dem gick att hämta vid kontrollen 2026-12-09.
+  Uppsala och Göteborg finns inte med, eftersom anropen inte fungerade; README förklarar
+  varför.
 * Ny inbyggd leverantör: `"konj_prognos"`, Konjunkturinstitutets senaste prognos
   (PxWeb API v1, svenska och engelska). Alla 74 tabeller gick att hämta 2026-12-09.
+* Gränssnittet: kommunernas databaser står samlade under rubriken "Kommuner" i listan
+  "Statistikleverantör".
 
 #### Rättat
 

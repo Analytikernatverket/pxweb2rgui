@@ -51,8 +51,13 @@ Swedish only)
 \item \code{"lansstyrelsen"}: the County Administrative Boards' joint database on
 the environment of the forest landscape (API v1, Swedish only)
 \item Swedish municipalities, one id per database (API v1, Swedish only):
-\code{"helsingborg"},
-\code{"orebro"}, and the databases of Norrkoping: \code{"norrkoping_arbetsmarknad"},
+\code{"helsingborg"}, \code{"karlstad"}, \code{"orebro"}, the databases of Linkoping:
+\code{"linkoping"} (the whole municipality), \code{"linkoping_basomraden"},
+\code{"linkoping_delomraden"}, \code{"linkoping_sureg14"}, \code{"linkoping_regso"},
+\code{"linkoping_geoutskott"}, \code{"linkoping_suregsoc"},
+\code{"linkoping_samlad_planering"}, \code{"linkoping_skolkvalitet"},
+\code{"linkoping_enkater"}, \code{"linkoping_ungdom"}, \code{"linkoping_omvarld"}, and the
+databases of Norrkoping: \code{"norrkoping_arbetsmarknad"},
 \code{"norrkoping_befolkning"}, \code{"norrkoping_bilinnehav"}, \code{"norrkoping_boende"},
 \code{"norrkoping_flyttningar"}, \code{"norrkoping_folkhalsa"},
 \code{"norrkoping_inkomster"}, \code{"norrkoping_skola"}, \code{"norrkoping_utbildning"}

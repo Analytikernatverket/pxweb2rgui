@@ -88,11 +88,10 @@
 }
 
 # Swedish municipalities with PxWeb API v1, one provider per database, all in
-# Swedish only (checked 2026-12-09). Only municipalities whose every database
-# could be read are included. Not included: Uppsala (the API answers 400),
-# Karlstad, Linkoping and Gothenburg (the site's search lists tables that no
-# longer exist, so they cannot be fetched; in Gothenburg one of three databases
-# also answers 400).
+# Swedish only. Only municipalities where every table of every database could
+# be fetched are included (checked 2026-12-09, Karlstad and Linkoping after the
+# table list began to be read from the folders). Not included: Uppsala (the API
+# answers 400) and Gothenburg (one of three databases answers 400).
 .pxweb2_municipal_providers <- function() {
   site <- function(prefix, root, dbs) {
     data.frame(id = names(dbs), name = paste0(prefix, vapply(dbs, `[`, "", 2)),
@@ -103,6 +102,21 @@
   rbind(
     site("Helsingborgs stad", "https://statistik.helsingborg.se/PxWeb/api/v1/sv/", list(
       helsingborg = c("Helsingborgs stads statistikdatabas", ""))),
+    site("Karlstads kommun", "https://pxweb2.karlstad.se/api/v1/sv/", list(
+      karlstad = c("Karlstads_kommun", ""))),
+    site("Link\u00f6pings kommun: ", "https://statistik.linkoping.se/PXWeb/api/v1/sv/", list(
+      linkoping = c("Linkoping", "Hela kommunen"),
+      linkoping_basomraden = c("Basomraden", "Basomr\u00e5den"),
+      linkoping_delomraden = c("Delomraden", "Delomr\u00e5den"),
+      linkoping_sureg14 = c("Sureg14", "Grupperade delomr\u00e5den"),
+      linkoping_regso = c("RegSO", "Regionala statistikomr\u00e5den (RegSO)"),
+      linkoping_geoutskott = c("GeoUtskott", "Geografiska utskott"),
+      linkoping_suregsoc = c("SuregSoc", "Sociala ansvarsomr\u00e5den"),
+      linkoping_samlad_planering = c("Samlad_planering", "Samlad planering i LA-Link\u00f6ping"),
+      linkoping_skolkvalitet = c("Skolkvalitet", "Kvalitetsredovisning inom skolan"),
+      linkoping_enkater = c("Enkater", "Generella enk\u00e4ter"),
+      linkoping_ungdom = c("Om_mig", "Ungdomsunders\u00f6kningar"),
+      linkoping_omvarld = c("Omvarld", "Omv\u00e4rld"))),
     site("Norrk\u00f6pings kommun: ", "https://statistik.norrkoping.se/PXWeb/api/v1/sv/", list(
       norrkoping_arbetsmarknad = c("Arbetsmarknad", "Arbetsmarknad"),
       norrkoping_befolkning = c("Befolkning", "Befolkning"),

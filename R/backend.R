@@ -140,10 +140,21 @@ px_providers_df <- function(backend = px_backend()) {
   prov
 }
 
-# Valen i listan "Statistikleverantör", plus en egen adress
+# Valen i listan "Statistikleverantör", plus en egen adress. De inbyggda
+# kommunerna samlas under rubriken "Kommuner", där den första av dem står. En
+# grupp är en lista, så att den blir en grupp också med en enda kommun.
 px_provider_choices <- function(backend = tryCatch(px_backend(), error = function(e) NULL)) {
   prov <- if (is.null(backend)) px_fallback_providers() else px_providers_df(backend)
-  c(stats::setNames(prov$id, prov$name), "Annan webbplats (ange adress)" = "_annan")
+  choices <- as.list(stats::setNames(prov$id, prov$name))
+  kommun <- prov$id %in% .pxweb2_municipal_providers()$id
+  if (any(kommun)) {
+    pos <- seq_along(choices)
+    first <- which(kommun)[1]
+    choices <- c(choices[!kommun & pos < first],
+                 list(Kommuner = choices[kommun]),
+                 choices[!kommun & pos > first])
+  }
+  c(choices, list("Annan webbplats (ange adress)" = "_annan"))
 }
 
 # Förvald leverantör: options(pxweb2rgui.provider = "ssb"), annars SCB

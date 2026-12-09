@@ -1,5 +1,18 @@
 kommuner <- c(
   helsingborg = "https://statistik.helsingborg.se/PxWeb/api/v1/sv/Helsingborgs stads statistikdatabas/",
+  karlstad = "https://pxweb2.karlstad.se/api/v1/sv/Karlstads_kommun/",
+  linkoping = "https://statistik.linkoping.se/PXWeb/api/v1/sv/Linkoping/",
+  linkoping_basomraden = "https://statistik.linkoping.se/PXWeb/api/v1/sv/Basomraden/",
+  linkoping_delomraden = "https://statistik.linkoping.se/PXWeb/api/v1/sv/Delomraden/",
+  linkoping_sureg14 = "https://statistik.linkoping.se/PXWeb/api/v1/sv/Sureg14/",
+  linkoping_regso = "https://statistik.linkoping.se/PXWeb/api/v1/sv/RegSO/",
+  linkoping_geoutskott = "https://statistik.linkoping.se/PXWeb/api/v1/sv/GeoUtskott/",
+  linkoping_suregsoc = "https://statistik.linkoping.se/PXWeb/api/v1/sv/SuregSoc/",
+  linkoping_samlad_planering = "https://statistik.linkoping.se/PXWeb/api/v1/sv/Samlad_planering/",
+  linkoping_skolkvalitet = "https://statistik.linkoping.se/PXWeb/api/v1/sv/Skolkvalitet/",
+  linkoping_enkater = "https://statistik.linkoping.se/PXWeb/api/v1/sv/Enkater/",
+  linkoping_ungdom = "https://statistik.linkoping.se/PXWeb/api/v1/sv/Om_mig/",
+  linkoping_omvarld = "https://statistik.linkoping.se/PXWeb/api/v1/sv/Omvarld/",
   norrkoping_arbetsmarknad = "https://statistik.norrkoping.se/PXWeb/api/v1/sv/Arbetsmarknad/",
   norrkoping_befolkning = "https://statistik.norrkoping.se/PXWeb/api/v1/sv/Befolkning/",
   norrkoping_bilinnehav = "https://statistik.norrkoping.se/PXWeb/api/v1/sv/Bilinnehav/",
@@ -26,7 +39,7 @@ test_that("the Swedish municipalities are built-in API v1 providers in Swedish",
   expect_identical(anyDuplicated(p$id), 0L)
   expect_identical(anyDuplicated(p$tables_url), 0L)
   # municipalities whose databases could not all be read are left out
-  expect_false(any(grepl("^(linkoping|karlstad|uppsala|goteborg)", p$id)))
+  expect_false(any(grepl("^(uppsala|goteborg)", p$id)))
   k <- p[match(names(kommuner), p$id), ]
   expect_identical(unname(k$tables_url), unname(kommuner))
   expect_true(all(vapply(k$tables_url, .pxweb1_is_url, TRUE)))
@@ -38,8 +51,16 @@ test_that("the Swedish municipalities are built-in API v1 providers in Swedish",
   }
   expect_true(all(startsWith(k$name[startsWith(k$id, "norrkoping")], "Norrk\u00f6pings kommun: ")))
   expect_identical(k$name[k$id == "orebro"], "\u00d6rebro kommun")
-  # the choices in the app include them
-  expect_true(all(names(kommuner) %in% pxweb2rgui:::px_provider_choices()))
+  expect_true(all(startsWith(k$name[startsWith(k$id, "linkoping")], "Link\u00f6pings kommun: ")))
+  expect_identical(k$name[k$id == "karlstad"], "Karlstads kommun")
+  # the choices in the app gather them under "Kommuner", and only them
+  ch <- pxweb2rgui:::px_provider_choices()
+  expect_setequal(unlist(ch$Kommuner, use.names = FALSE), names(kommuner))
+  expect_false(any(names(kommuner) %in% unlist(ch[names(ch) != "Kommuner"])))
+  expect_identical(utils::tail(names(ch), 2), c("Kommuner", "Annan webbplats (ange adress)"))
+  expect_true(all(c("scb", "konj_prognos") %in% unlist(ch[names(ch) != "Kommuner"])))
+  h <- as.character(shiny::selectInput("x", "x", choices = ch, selectize = FALSE))
+  expect_identical(lengths(regmatches(h, gregexpr("<optgroup", h, fixed = TRUE))), 1L)
   # a provider added by the user still replaces a built-in one with the same id
   pxr_add_provider("orebro", "https://x.example/api/v1/sv/db/")
   expect_identical(pxweb2_base_url("orebro"), "https://x.example/api/v1/sv/db/")
@@ -51,7 +72,8 @@ test_that("data can be fetched from municipal databases with difficult names", {
   pxweb2_clear_cache()
   on.exit(pxweb2_clear_cache())
   # "Hushållens boende och bostäder" (spaces, å, ä), "Folkhälsa" (ä), "Örebro kommuns ..." (Ö)
-  for (id in c("norrkoping_boende", "norrkoping_folkhalsa", "orebro")) {
+  for (id in c("norrkoping_boende", "norrkoping_folkhalsa", "orebro", "karlstad",
+               "linkoping_ungdom")) {
     tabs <- suppressMessages(pxr_get_all_tabs(id))
     expect_gt(nrow(tabs), 0)
     tab <- tabs$tabellid[1]
