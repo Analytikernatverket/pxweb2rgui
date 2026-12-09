@@ -2,6 +2,31 @@
 
 Det som hittats vid granskning men inte rättats. Datum, var det hittades och status.
 
+## Utvecklingsversionen (2026-12-09)
+
+### Fanns före, inte rättat
+
+- **`top(n)` och `bottom(n)` för en variabel som inte är tid ger olika svar beroende på
+  API** (`.pxweb1_post_body()` i R/pxweb1.R, `.dst_post_body()` i R/dst.R). Kört
+  2026-12-09:
+  - PxWeb API v2 (SCB, TAB638, `Region`): `top(2)` ger de två första koderna, `bottom(2)`
+    de två sista.
+  - API v1 (Jordbruksverket med `År` som tid gav rätt; Helsingborg, `årtal` och
+    `delområde` utan tidsroll): `top(2)` och `bottom(2)` ger båda de två första.
+    `top` är serverns eget filter, och `bottom` gör paketet om till de första
+    koderna.
+  - Danmarks Statistik: paketet gör `top(n)` till de sista och `bottom(n)` till de första
+    koderna.
+
+  För tidsvariabeln stämmer alla överens (senaste och tidigaste). Status: **rättat
+  2026-12-09**. API v2:s definition gäller nu överallt (`.pxweb2_top_bottom_codes()`):
+  för andra variabler än tid är `top(n)` de första och `bottom(n)` de sista värdena.
+  Tester i `tests/testthat/test-top-bottom.R`; de misslyckades på baslinjen
+  (`H:\R\agent_workspace\pxweb2rgui_devel_topbottom\fore`) och går igenom nu.
+- **`"9999"` fungerar bara när tabellen markerar en variabel som tid.** Helsingborgs
+  tabeller (API v1) har `årtal` utan tidsroll, så där är `"9999"` en ogiltig kod.
+  Status: öppen, beskrivet i vignetten om jokertecken.
+
 ## Från version 0.24.0 (2026-12-08)
 
 ### Fanns före, inte rättat
@@ -58,6 +83,7 @@ Det som hittats vid granskning men inte rättats. Datum, var det hittades och st
 - Normalisera `discontinued` i `pxweb2_search_tables()` i stället för i `.pxr_tabs()`:
   ändrar en intern funktion som katalogen i gränssnittet också använder.
 - Gemensam jämförelse för `needs_update` med den interna `pxweb2_table_needs_update()`.
+  Inaktuell: den interna funktionen användes inte och togs bort 2026-12-09.
 - Slå ihop `.pxr_one_tab()` och `.pxr_tabs_arg()`: felmeddelandena skiljer sig avsiktligt.
 - Parallella HTTP-anrop i `pxr_table_exists()`/`pxr_table_updated()`: skonar servrarna.
 - `.pxweb2_time_codes()` kunde läsa `metadata$role$time` direkt i stället för att anropa

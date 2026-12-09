@@ -1,3 +1,45 @@
+# pxweb2rgui (utvecklingsversion)
+
+## Nytt
+
+* `pxr_add_provider()`: lägger till en statistikleverantör med PxWeb API v1 eller v2,
+  till exempel Helsingborgs stads statistikdatabas, så att dess id kan användas i alla
+  funktioner och väljas i gränssnittet. Den fanns tidigare som den interna
+  `pxweb2_add_provider()`. Hjälpsidan och README visar hur leverantören läggs in i
+  `.Rprofile` för att finnas i varje session. `api_url` måste nu börja med `http://`
+  eller `https://`. Adressen till en databas i PxWebs webbgränssnitt, som den visas i
+  webbläsaren (`.../pxweb/sv/<databas>/`), går också bra: den räknas om till
+  API-adressen och ett meddelande visar den.
+
+## Rättat
+
+* `pxr_pxweb2_get_data()`: `top(n)` och `bottom(n)` ger samma värden hos alla
+  leverantörer, så som PxWeb API v2 definierar dem. I tidsvariabeln är det de `n`
+  senaste och tidigaste perioderna, som förut. I andra variabler är `top(n)` de `n`
+  första värdena i tabellens ordning och `bottom(n)` de `n` sista. Tidigare gav
+  `bottom(n)` de första värdena med PxWeb API v1, och hos Danmarks Statistik var
+  `top(n)` och `bottom(n)` omkastade för andra variabler än tid.
+
+## Dokumentation
+
+* `pxr_pxweb2_get_data()`: hjälpsidan har ett nytt avsnitt, "Selecting values", om
+  jokertecken (`*` och `?`), `from()`, `to()`, `range()`, `top(n)`, `bottom(n)`,
+  `"**"` och `NA` i `query`. Texten om `allow_api_wildcards` är rättad: mönstren räknas
+  om till tabellens koder innan anropet i stället för att skickas till API:et, och med
+  `FALSE` slutar också `from()`, `to()` och `range()` att fungera, medan `"*"` ensamt,
+  `top(n)` och `bottom(n)` fungerar som förut.
+* Ny vignette, `vignette("jokertecken", package = "pxweb2rgui")`, om jokertecken,
+  intervall, senaste perioden och vad du ska se upp med, till exempel tabeller där
+  årens koder är löpnummer.
+* README: installationen beskriver både den stabila versionen (grenen `main`) och
+  utvecklingsversionen (grenen `devel`) från Samhallsanalys på GitHub, med vignetterna.
+
+## Internt
+
+* De interna funktionerna `pxweb2_table_needs_update()`, `.pxweb2_api_log_get()` och
+  `.pxweb2_api_log_reset()` är borttagna. Ingenting i paketet anropade dem;
+  `pxr_table_needs_update()` gör det `pxweb2_table_needs_update()` gjorde.
+
 # pxweb2rgui 0.24.0
 
 ## Nytt

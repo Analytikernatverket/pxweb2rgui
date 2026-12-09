@@ -74,6 +74,26 @@ case:
 | `"skogsstyrelsen_d"` | Swedish Forest Agency: database D, including foreign trade | v1 |
 | `"slu_skog"` | Swedish National Forest Inventory, SLU | v1 |
 
+### Add a provider
+
+`pxr_add_provider()` adds a site with PxWeb API v1 or v2 that is not in the
+table, so that a short name can be used instead of the address, also in the
+interface. `id` and `api_url` are required. `api_url` is the address of the API:
+for a site with API v1 the language and database level, as
+`.../PxWeb/api/v1/sv/<database>/`. The address of a database in PxWeb's web
+interface, copied from the browser, works too: `.../pxweb/sv/<database>/...` is
+turned into the API address, and a message shows it. An id that is already
+taken is replaced, also a built-in one.
+
+The provider is kept for the rest of the session. To have it in every session,
+put `options(pxweb2r.providers = data.frame(id = , name = , api_url = ))` in
+your `.Rprofile`, with one row per provider; the help page
+`?pxr_add_provider` shows how. The code below needs internet access only for the
+search.
+
+```{r, code = exempel("pxr_add_provider"), eval = FALSE}
+```
+
 ## PxWeb API v1
 
 Every function also works with sites that have PxWeb API v1. The built-in
@@ -274,7 +294,12 @@ pxr_get_codes("scb", "TAB638", "Region", starts_with = "1480", to_labels = TRUE)
 or a vector of table ids. `query` is a named list with one element per
 variable; variables left out get all their values, and `NA` eliminates a
 variable. Codes and labels both work as values, and `"*"`, `"9999"` (latest
-period), `top(n)`, `from()`, `to()` and `range()` are understood. By default
+period), `top(n)`, `from()`, `to()` and `range()` are understood. Patterns with
+`*` (any number of characters) and `?` (one character) are matched against the
+codes: `Region = "14??"` is the municipalities of Västra Götaland, and
+`Tid = "202*"` the years 2020–2029. The help page, under "Selecting values",
+and `vignette("jokertecken", package = "pxweb2rgui")` (in Swedish) have the
+details. By default
 only labels are returned; `code_variables` adds a code column,
 `<variable>_code`, for the variables you name.
 
@@ -336,6 +361,7 @@ RStudio it is also an addin, `pxweb2_gui_addin()`. See
 
 | Function | What it does | Required arguments |
 |---|---|---|
+| `pxr_add_provider()` | Add a statistics provider | `id`, `api_url` |
 | `pxr_get_all_tabs()` | All tables of a provider, with update dates | – |
 | `pxr_search_tabs()` | Tables whose names contain a text | `search_str` |
 | `pxr_table_exists()` | Whether tables exist | `tab` |

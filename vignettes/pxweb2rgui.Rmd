@@ -131,6 +131,7 @@ markören i det aktiva skriptet. Koden returneras också.
 | Inställning | Vad den gör |
 |---|---|
 | `options(pxweb2rgui.provider = "ssb")` | Förvald statistikleverantör |
+| `options(pxweb2r.providers = data.frame(id = , name = , api_url = ))` | Egna leverantörer i listan, till exempel i `.Rprofile` (se `?pxr_add_provider`) |
 | `options(pxweb2r.lang = "en")` | Förvalt språk (om leverantören har det) |
 | `options(pxweb2rgui.positron_viewer = "browser")` | Var appen visas i Positron |
 

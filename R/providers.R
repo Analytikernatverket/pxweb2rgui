@@ -77,7 +77,7 @@
 #' Sweden (SCB), Statistics Norway (SSB), Statistics Denmark (with an API of its
 #' own) and sites with only API v1 are built
 #' in; more can be added for
-#' the session with `pxweb2_add_provider()` or permanently with
+#' the session with `pxr_add_provider()` or permanently with
 #' `options(pxweb2r.providers = data.frame(id =, name =, api_url =))`, e.g. in
 #' `.Rprofile`. Any PxWeb API site can also be used directly by passing its
 #' URL as `base_url`.
@@ -107,23 +107,89 @@ pxweb2_providers <- function() {
   out
 }
 
-#' Add a PxWeb API provider for this session
+#' Add a statistics provider
 #'
-#' @param id Short id used as `base_url`, e.g. `"myorg"`. Obligatorisk.
-#' @param api_url The API root, e.g. `"https://example.org/api/v2/"` (the
-#'   tables endpoint is accepted too), or for API v1 the language and database
-#'   level, e.g. `"https://example.org/api/v1/sv/db/"`. Obligatorisk.
-#' @param name Display name.
-#' @param default_lang Default language code, if known.
-#' @param languages Language codes, if known, e.g. `c("sv", "en")`.
+#' Adds a site with a PxWeb API (v1 or v2) that is not among the built-in
+#' providers, so that its id can be used as `provider` in the `pxr_` functions,
+#' as `base_url` in [pxr_pxweb2_get_data()] and in the list of providers in
+#' [pxweb2_gui()]. The provider is kept for the rest of the R session.
 #'
-#' @return The updated provider list (invisibly).
-#' @noRd
-pxweb2_add_provider <- function(id, api_url, name = id,
-                                default_lang = NA_character_,
-                                languages = NA_character_) {
-  if (!is.character(id) || length(id) != 1 || !nzchar(id) || grepl("[/:]", id)) {
+#' An id that is already taken is replaced, also when it is one of the built-in
+#' providers such as `"scb"`. Ids are not case sensitive. The API is not
+#' contacted when the provider is added, so an error in `api_url` shows the
+#' first time the provider is used.
+#'
+#' An address in the web interface, `.../pxweb/<language>/<database>/...`, is
+#' turned into `.../api/v1/<language>/<database>/`, which is where PxWeb puts
+#' the API. Folders and tables after the database are dropped, so the
+#' address of a table in the web interface works too. A site that has its
+#' API somewhere else needs the API address.
+#'
+#' @section A permanent provider:
+#' `pxr_add_provider()` stores the provider in
+#' `options(pxweb2r.providers)`, which is emptied when R restarts. To have the
+#' provider in every session, set the option in your `.Rprofile`, which R runs
+#' at start-up. Open the file with `usethis::edit_r_profile()` or
+#' `file.edit("~/.Rprofile")`, add the lines below and restart R. Every row is
+#' a provider; only `id` and `api_url` are needed.
+#'
+#' ```
+#' options(pxweb2r.providers = data.frame(
+#'   id = "helsingborg",
+#'   name = "Helsingborgs stad",
+#'   api_url = "https://statistik.helsingborg.se/PxWeb/api/v1/sv/Helsingborgs stads statistikdatabas/",
+#'   default_lang = "sv",
+#'   languages = "sv"
+#' ))
+#' ```
+#'
+#' To also make it the default provider, add
+#' `options(pxweb2r.base_url = "helsingborg")` for the functions and
+#' `options(pxweb2rgui.provider = "helsingborg")` for the interface. Providers
+#' added with `pxr_add_provider()` later in a session are added to the ones in
+#' `.Rprofile`.
+#'
+#' @param id Short name for the provider, e.g. `"helsingborg"`, without `/` or
+#'   `:`. Obligatorisk.
+#' @param api_url Address of the API. For PxWeb API v2 the API root, e.g.
+#'   `"https://example.org/api/v2/"` (the tables endpoint
+#'   `".../api/v2/tables/"` is accepted too). For API v1 the language and
+#'   database level, e.g.
+#'   `"https://statistik.helsingborg.se/PxWeb/api/v1/sv/Helsingborgs stads statistikdatabas/"`.
+#'   The address of a database in PxWeb's web interface, as shown in the
+#'   browser, is accepted too, e.g.
+#'   `"https://statistik.helsingborg.se/PxWeb/pxweb/sv/Helsingborgs%20stads%20statistikdatabas/"`:
+#'   it is turned into the API v1 address, with a message. Obligatorisk.
+#' @param name Name shown in the interface. Default is `id`.
+#' @param default_lang Language code used when `lang` is not given, e.g.
+#'   `"sv"`, if the API does not name a default language itself. For API v1
+#'   the language in `api_url` is always the default. Default `NA`.
+#' @param languages Language codes the provider offers, e.g. `c("sv", "en")`.
+#'   API v2 lists its languages itself, and these are used only if it does not.
+#'   API v1 has no such list, so these are the languages `lang` may be; with
+#'   `NA` (default) any language code is accepted.
+#'
+#' @return All providers the package knows of, invisibly: a data frame with
+#'   `id`, `name`, `api_url` (the API root), `tables_url` (the address the
+#'   functions use), `default_lang` and `languages` (comma-separated).
+#' @seealso [pxr_get_all_tabs()] to list the tables of the new provider.
+#' @export
+#' @example inst/examples/pxr_add_provider.R
+pxr_add_provider <- function(id, api_url, name = id,
+                             default_lang = NA_character_,
+                             languages = NA_character_) {
+  if (!is.character(id) || length(id) != 1 || is.na(id) || !nzchar(id) || grepl("[/:]", id)) {
     stop("id must be a short name without '/' or ':'.", call. = FALSE)
+  }
+  if (!is.character(api_url) || length(api_url) != 1 || is.na(api_url) ||
+      !grepl("^https?://", trimws(api_url))) {
+    stop("api_url must be the address of a PxWeb API, starting with http:// or https://.",
+         call. = FALSE)
+  }
+  web <- .pxweb_api_url_from_web(api_url)
+  if (!is.null(web)) {
+    message("api_url is the address of the web interface. The API address is used: ", web)
+    api_url <- web
   }
   languages <- as.character(languages)
   languages <- languages[!is.na(languages) & nzchar(languages)]
@@ -141,6 +207,26 @@ pxweb2_add_provider <- function(id, api_url, name = id,
   }
   options(pxweb2r.providers = row)
   invisible(pxweb2_providers())
+}
+
+# The address of a database in PxWeb's web interface -> its API v1 address, or
+# NULL if url is not such an address. PxWeb puts the API next to the web
+# interface: ".../PxWeb/pxweb/sv/<database>/" -> ".../PxWeb/api/v1/sv/<database>/".
+# Deeper parts of the address (".../<database>__<folder>/<table>.px/") are
+# not API paths and are dropped.
+.pxweb_api_url_from_web <- function(url) {
+  url <- sub("[?#].*$", "", trimws(url))
+  if (.pxweb1_is_url(url) || .dst_is_url(url)) return(NULL)
+  m <- regmatches(url, regexec("(?i)^(https?://.+?)/pxweb/([a-z]{2})(?=/|$)(?:/([^/]*))?",
+                               url, perl = TRUE))[[1]]
+  if (length(m) == 0) return(NULL)
+  if (!nzchar(m[4])) {
+    stop("The address of PxWeb's web interface must include the database, e.g. ",
+         m[2], "/pxweb/", m[3], "/<database>/ (got ", url, ").", call. = FALSE)
+  }
+  db <- utils::URLdecode(m[4])
+  Encoding(db) <- "UTF-8"
+  paste0(m[2], "/api/v1/", m[3], "/", db, "/")
 }
 
 #' Base URL for a provider
@@ -187,7 +273,7 @@ pxweb2_base_url <- function(provider = "scb") {
     if (is.na(hit)) {
       stop("Unknown provider '", base_url, "'. Known providers: ",
            paste(prov$id, collapse = ", "),
-           ". Give a URL to a PxWeb API or add a provider with options(pxweb2r.providers = ...).",
+           ". Give a URL to a PxWeb API or add a provider with pxr_add_provider().",
            call. = FALSE)
     }
     return(.pxweb1_latest_url(prov$tables_url[hit]))

@@ -67,6 +67,43 @@
 #' was done. Columns that only some tables have are `NA` in the rows of the other
 #' tables, as with [dplyr::bind_rows()], and a warning says which.
 #'
+#' @section Selecting values:
+#' A value in `query` can be a code, a label (with `allow_label_values = TRUE`)
+#' or one of these:
+#'
+#' * `"*"`: all values of the variable.
+#' * A pattern with `*` (any number of characters) or `?` (exactly one
+#'   character). It is matched against the whole code, and upper and lower case
+#'   differ. At Statistics Sweden `Region = "14??"` is the 49 municipalities of
+#'   Västra Götaland, `"14*"` the county `"14"` too, and `Tid = "202*"` the
+#'   years 2020–2029 that the table has. Patterns are matched against codes only, not labels:
+#'   `"Göte*"` finds nothing. They can be mixed with codes, as in
+#'   `c("14*", "0180")`. Look at the codes with [pxr_get_codes()] first: in some
+#'   tables the codes of the years are running numbers, and then `"202*"`
+#'   finds nothing; use `"from(2020)"` there, which takes labels.
+#' * `from(x)`, `to(x)` and `range(x, y)`: the values from `x`, up to `x`, or
+#'   between `x` and `y`, in the table's order. `x` and `y` can be codes or
+#'   labels, e.g. `range(Göteborg, Mölndal)`.
+#' * `top(n)` and `bottom(n)`: in the time variable the `n` latest or earliest
+#'   periods, e.g. `Tid = "top(2)"` for the two latest. In other variables the
+#'   first or last `n` values in the table's order, e.g. `Region = "top(2)"`
+#'   for the first two regions. This is how PxWeb API v2 defines them, and the
+#'   package gives the same values with API v1 and at Statistics Denmark. The
+#'   time variable is the one the table marks as time; in a table that marks
+#'   none, `top(n)` is the first `n` years.
+#' * `latest_period_code`, `"9999"` by default: the latest period, only in the
+#'   time variable.
+#' * `"**"`: all values and all aggregations of the variable. Only PxWeb API v2
+#'   has aggregations; elsewhere it is the same as `"*"`, with a warning.
+#' * `NA`: the variable is left out of the call.
+#'
+#' Patterns and `from()`, `to()` and `range()` are turned into the table's codes
+#' before the call (unless `allow_api_wildcards = FALSE`), so they work with
+#' every provider and a large request is split as any list of codes. With
+#' several tables, each table's own codes are used. A pattern that matches no
+#' code is an invalid value, and `on_all_values_invalid` decides what happens:
+#' an error by default.
+#'
 #' @param table Table id (e.g. `"TAB6104"`) or a vector of table ids, e.g.
 #'   `c("TAB5557", "TAB638")`. Repeated ids are fetched once. In PxWeb API v1 the
 #'   id is the table's path below `base_url`, e.g.
@@ -79,7 +116,8 @@
 #'   accepted when `allow_label_values = TRUE`: a value that is a code in the table
 #'   means that code, and any other value is matched against the labels. So `"2025"`
 #'   is the year 2025 also in a table whose codes for years are running numbers,
-#'   and `from()`, `to()` and `range()` take labels too. With several tables, a variable
+#'   and `from()`, `to()` and `range()` take labels too. Patterns with `*` and `?`
+#'   and other special values are described under "Selecting values" below. With several tables, a variable
 #'   that a table has but `query` does not name gets all its values in that table,
 #'   as with a single table; `NA` leaves it out.
 #' @param lang Language for metadata and labels, e.g. `"sv"` or `"en"`. `NULL`
@@ -125,8 +163,12 @@
 #'   period". With several tables, `latest_period_across` decides which period that
 #'   is. It only applies to a table's time variable; elsewhere it is an ordinary
 #'   code. `NULL` disables the feature.
-#' @param allow_api_wildcards If `TRUE`, `"*"` in queries is passed on as an API
-#'   wildcard instead of being matched against valid values.
+#' @param allow_api_wildcards If `TRUE` (default), patterns with `*` and `?` and
+#'   the expressions `from()`, `to()` and `range()` in `query` are turned into
+#'   the codes they mean, before the call (see "Selecting values" below).
+#'   `FALSE` turns this off: they are then ordinary values, which a table
+#'   normally does not have, so `on_all_values_invalid` decides what happens.
+#'   `"*"` alone (all values), `top(n)` and `bottom(n)` work either way.
 #' @param harmonise_variable_names Named vector for renaming variables so that
 #'   several tables get the same variable name, e.g. `c(Region = "Kommun")`.
 #' @param deso_regso_versions Handling of multiple DeSO/RegSO versions:
@@ -365,6 +407,10 @@ pxr_pxweb2_get_data <- function(
       strip = .pxweb2_label_has_code(code, label, role, show)
     )
   
+  # the time variable decides what top(n) and bottom(n) mean in API v1 and at
+  # Statistics Denmark, see .pxweb2_top_bottom_codes()
+  time_vars_tb <- variables_df$code[variables_df$role %in% "time"]
+
   # all data is fetched here ============
   result_table <- purrr::map(query_chunks, function(req) {
 
@@ -376,7 +422,8 @@ pxr_pxweb2_get_data <- function(
       # the language is in the URL, and the body has another form than in v2
       .pxweb2_POST(
         data_url,
-        body = jsonlite::toJSON(.pxweb1_post_body(post$body, valid_values_list, output_format),
+        body = jsonlite::toJSON(.pxweb1_post_body(post$body, valid_values_list, output_format,
+                                                  time_vars = time_vars_tb),
                                 auto_unbox = TRUE),
         encode = "raw",
         httr::content_type_json(),
@@ -385,7 +432,8 @@ pxr_pxweb2_get_data <- function(
     } else if (is_dst) {
       .pxweb2_POST(
         data_url,
-        body = jsonlite::toJSON(.dst_post_body(post$body, table, lang, valid_values_list),
+        body = jsonlite::toJSON(.dst_post_body(post$body, table, lang, valid_values_list,
+                                               time_vars = time_vars_tb),
                                 auto_unbox = TRUE),
         encode = "raw",
         httr::content_type_json(),
@@ -537,59 +585,6 @@ pxweb2_table_updated <- function(
   # always ask the API - a cached copy could hide a fresh update
   pxweb2_get_metadata(table, base_url = base_url, use_cache = FALSE)$updated
 }
-
-#' Check whether a table needs updating
-#'
-#' Compares the table's update time in PxWeb with a timestamp of your own.
-#'
-#' @param table Table id. Obligatorisk.
-#' @param reference_datetime Timestamp to compare against, format
-#'   `"YYYY-MM-DDTHH:MM:SSZ"`. Obligatorisk.
-#' @param base_url Base URL of the PxWeb API v2.
-#'
-#' @return `TRUE` if the PxWeb table is newer than `reference_datetime`, `FALSE`
-#'   otherwise, or `NA` if the table's update value is missing.
-#' @noRd
-pxweb2_table_needs_update <- function(
-    table,
-    reference_datetime,                 # date + time to compare against, in the same format as Statistics Sweden's `updated` in the metadata,
-                                        # namely: 2026-06-02T00:59:31Z
-    base_url = .pxweb2_default_base_url()
-) {
-
-  base_url <- .pxweb2_normalise_base_url(base_url)
-  .pxweb2_check_table_id(table, base_url)
-
-  if (is.null(reference_datetime) || length(reference_datetime) != 1) {
-    stop("reference_datetime must be a text value of length 1.", call. = FALSE)
-  }
-
-  format_ok <- "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
-
-  if (!stringr::str_detect(reference_datetime, format_ok)) {
-    stop(
-      "reference_datetime must have the format 'YYYY-MM-DDTHH:MM:SSZ', e.g. '2025-05-28T06:00:00Z'.",
-      call. = FALSE
-    )
-  }
-
-  scb_updated <- pxweb2_table_updated(table, base_url = base_url)
-
-  if (is.na(scb_updated)) {
-    return(NA)
-  }
-
-  if (!stringr::str_detect(scb_updated, format_ok)) {
-    stop(
-      "The API's `updated` value does not have the expected format: ",
-      scb_updated,
-      call. = FALSE
-    )
-  }
-
-  scb_updated > reference_datetime
-} # end function pxweb2_table_needs_update
-
 
 # split municipality code and municipality name into their own columns, and reduce
 # the region column to just the RegSO/DeSO name (the DeSO name equals its code)
@@ -2104,25 +2099,6 @@ pxweb2_get_config <- function(base_url = .pxweb2_default_base_url()) {
 
 .pxweb2_api_log$rows <- list()
 
-.pxweb2_api_log_reset <- function() {
-  .pxweb2_api_log$rows <- list()
-  invisible(NULL)
-}
-
-.pxweb2_api_log_get <- function() {
-  if (length(.pxweb2_api_log$rows) == 0) {
-    return(tibble::tibble(
-      time = as.POSIXct(character()),
-      method = character(),
-      url = character(),
-      status = integer(),
-      attempt = integer(),
-      endpoint_type = character()
-    ))
-  }
-  tibble::as_tibble(do.call(rbind, lapply(.pxweb2_api_log$rows, as.data.frame)))
-}
-
 .pxweb2_api_endpoint_type <- function(url) {
   url_chr <- as.character(url)
   
@@ -3465,6 +3441,24 @@ pxweb2_search_tables <- function(query = NULL,
       ))
     }) |>
     purrr::flatten()
+}
+
+# "top(3)" -> list(kind = "top", n = 3L); NULL for anything else
+.pxweb2_top_bottom <- function(vals) {
+  if (length(vals) != 1 || is.na(vals)) return(NULL)
+  m <- regmatches(vals, regexec("^\\s*(top|bottom)\\s*\\(\\s*(\\d+)\\s*\\)\\s*$", vals,
+                                ignore.case = TRUE))[[1]]
+  if (length(m) != 3) return(NULL)
+  list(kind = tolower(m[2]), n = as.integer(m[3]))
+}
+
+# The codes top(n) and bottom(n) mean, the same with every API. PxWeb API v2 is
+# the model: in the time variable top(n) is the n latest periods and bottom(n)
+# the n earliest (time is in ascending order), in other variables top(n) is the
+# first n values in the table's order and bottom(n) the last n.
+.pxweb2_top_bottom_codes <- function(kind, n, codes, is_time) {
+  first <- (kind == "top") != isTRUE(is_time)
+  if (first) utils::head(codes, n) else utils::tail(codes, n)
 }
 
 .pxweb2_is_special_value <- function(vals) {

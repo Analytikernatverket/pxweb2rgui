@@ -294,7 +294,7 @@ test_that("the request body has the form of API v1", {
     list(variableCode = "Alder", valueCodes = list("5")),
     list(variableCode = "Tid", valueCodes = list("top(2)"))
   ))
-  res <- pxweb2rgui:::.pxweb1_post_body(body, values)
+  res <- pxweb2rgui:::.pxweb1_post_body(body, values, time_vars = "Tid")
   json <- as.character(jsonlite::toJSON(res, auto_unbox = TRUE))
   expect_match(json, '{"code":"Region","selection":{"filter":"all","values":["*"]}}', fixed = TRUE)
   expect_match(json, '{"code":"Kon","selection":{"filter":"item","values":["1","2"]}}', fixed = TRUE)
@@ -303,7 +303,7 @@ test_that("the request body has the form of API v1", {
   expect_match(json, '"response":{"format":"json-stat2"}', fixed = TRUE)
 
   body$selection[[4]]$valueCodes <- list("BOTTOM(2)")
-  res <- pxweb2rgui:::.pxweb1_post_body(body, values)
+  res <- pxweb2rgui:::.pxweb1_post_body(body, values, time_vars = "Tid")
   expect_identical(res$query[[4]]$selection, list(filter = "item", values = list("2022", "2023")))
 })
 

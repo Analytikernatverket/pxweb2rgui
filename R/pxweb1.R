@@ -453,23 +453,23 @@
   tables
 }
 
-# The request body of a query_list in v2 form. "*" and top(n) have filters of
-# their own; v1 has no bottom(n), so it becomes the first n codes of the table.
-.pxweb1_post_body <- function(body, valid_values_list, output_format = "json-stat2") {
+# The request body of a query_list in v2 form. "*" has a filter of its own, and
+# so has top(n) in the time variable (the n latest periods). Everywhere else
+# top(n) and bottom(n) become codes, as in API v2, see .pxweb2_top_bottom_codes().
+.pxweb1_post_body <- function(body, valid_values_list, output_format = "json-stat2",
+                              time_vars = character()) {
   query <- lapply(body$selection, function(s) {
     vals <- as.character(unlist(s$valueCodes, use.names = FALSE))
-    n <- if (length(vals) == 1) {
-      m <- regmatches(vals, regexec("^\\s*(top|bottom)\\s*\\(\\s*(\\d+)\\s*\\)\\s*$", vals,
-                                    ignore.case = TRUE))[[1]]
-      if (length(m) == 3) list(kind = tolower(m[2]), n = m[3])
-    }
+    tb <- .pxweb2_top_bottom(vals)
+    is_time <- s$variableCode %in% time_vars
     selection <- if (identical(vals, "*")) {
       list(filter = "all", values = list("*"))
-    } else if (identical(n$kind, "top")) {
-      list(filter = "top", values = list(n$n))
-    } else if (identical(n$kind, "bottom")) {
+    } else if (identical(tb$kind, "top") && is_time) {
+      list(filter = "top", values = list(as.character(tb$n)))
+    } else if (!is.null(tb)) {
       codes <- valid_values_list[[s$variableCode]]$code
-      list(filter = "item", values = as.list(utils::head(codes, as.integer(n$n))))
+      list(filter = "item",
+           values = as.list(.pxweb2_top_bottom_codes(tb$kind, tb$n, codes, is_time)))
     } else {
       list(filter = "item", values = as.list(vals))
     }
