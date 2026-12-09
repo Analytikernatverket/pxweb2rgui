@@ -1806,9 +1806,8 @@ pxweb2_table_updated <- function(
         dplyr::filter(type == "Variable")
     }
 
-    latest_value <- ok_tbl |>
-      dplyr::pull(code) |>
-      dplyr::last()
+    # the latest period, also when the table lists the latest first
+    latest_value <- dplyr::last(.pxweb2_time_ascending(ok_tbl$code, ok_tbl$label))
 
     if (is.na(latest_value) || length(latest_value) == 0) {
       stop("Cannot determine the latest time value for the variable: ", var)
@@ -3472,11 +3471,25 @@ pxweb2_search_tables <- function(query = NULL,
 
 # The codes top(n) and bottom(n) mean, the same with every API. PxWeb API v2 is
 # the model: in the time variable top(n) is the n latest periods and bottom(n)
-# the n earliest (time is in ascending order), in other variables top(n) is the
+# the n earliest (the caller puts the time codes in ascending order with
+# .pxweb2_time_ascending()), in other variables top(n) is the
 # first n values in the table's order and bottom(n) the last n.
 .pxweb2_top_bottom_codes <- function(kind, n, codes, is_time) {
   first <- (kind == "top") != isTRUE(is_time)
   if (first) utils::head(codes, n) else utils::tail(codes, n)
+}
+
+# The codes of a time variable in time order, earliest first. Most tables list the
+# periods in ascending order, but some list the latest first (Gothenburg's monthly
+# population has the years 2026 to 2013). The order is read from the codes, or from
+# the labels when the codes are running numbers: if the first and the last both
+# start with a year and the first is later, the codes are reversed.
+.pxweb2_time_ascending <- function(codes, labels = NULL) {
+  n <- length(codes)
+  if (n < 2) return(codes)
+  starts_with_year <- function(x) length(x) == n && all(grepl("^[0-9]{4}", x[c(1, n)]))
+  key <- if (starts_with_year(codes)) codes else labels
+  if (starts_with_year(key) && key[1] > key[n]) rev(codes) else codes
 }
 
 .pxweb2_is_special_value <- function(vals) {

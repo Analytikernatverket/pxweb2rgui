@@ -1,0 +1,356 @@
+---
+title: "Varför vissa leverantörer tar lång tid att ladda, och felkonfigurerade databaser"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Varför vissa leverantörer tar lång tid att ladda, och felkonfigurerade databaser}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
+```
+
+Hos SCB och SSB kommer tabellistan på några sekunder. Hos en del andra
+leverantörer kan samma sak ta en halv minut eller mer, och gränssnittet visar
+"Hämtar tabellistan..." en lång stund. Den här vignetten förklarar varför, vad
+paketet gör åt det och vad du själv kan göra. Sist finns ett avsnitt om databaser
+som är konfigurerade på ett sätt som gör dem svårare att använda: koder som är
+löpnummer och koder med å, ä och ö.
+
+Exemplen kräver internet. Därför körs de inte när vignetten byggs; utdata är
+inklistrad från en körning 2026-12-09.
+
+## Två versioner av API:et
+
+PxWeb finns med två API:er. Paketet använder dem på samma sätt, men de skiljer
+sig i en sak som avgör hur snabbt tabellistan kommer:
+
+- **PxWeb API v2** (SCB, SSB) har en färdig tabellista, `/tables`. Ett anrop ger
+  alla tabeller.
+- **PxWeb API v1** (alla andra leverantörer i paketet utom Danmarks Statistik)
+  har ingen tabellista. Paketet måste bygga den själv, och det finns två sätt.
+
+## Två sätt att bygga tabellistan i API v1
+
+### Mapparna
+
+En databas i PxWeb är ordnad som ett mappträd. Anropet
+
+```
+GET .../api/v1/sv/<databas>/<mapp>/
+```
+
+ger innehållet i en mapp: undermappar (`"type":"l"`), tabeller (`"type":"t"`)
+och rubriker (`"type":"h"`). Svaret läses direkt från det som är publicerat, så
+det är alltid rätt. För att få alla tabeller måste paketet gå igenom hela trädet,
+mapp för mapp, med **ett anrop per mapp**.
+
+### Sökningen
+
+Många webbplatser har också en söktjänst:
+
+```
+GET .../api/v1/sv/<databas>/?query=*&filter=*
+```
+
+Den ger alla tabeller i **ett enda svar**, med sökväg, titel och datum. Svaret
+kommer inte från mapparna utan från PxWebs **sökindex**, en sorts katalog som
+PxWeb bygger av tabellerna: när servern startar, enligt ett schema eller när en
+administratör ber om det.
+
+En liknelse: mapparna är bibliotekets hyllor och sökningen är katalogen. Att
+fråga katalogen går fort. Att gå hylla för hylla tar tid, men man ser det som
+faktiskt står där.
+
+## Varför sökningen ibland blir fel
+
+Sökindexet är en kopia av mapparnas innehåll vid den tidpunkt då det senast
+byggdes. Ändrar leverantören tabellerna efteråt utan att bygga om indexet, glider
+de isär:
+
+- **Tabeller som inte längre finns står kvar.** Hos SLU har indexet
+  `PS_Virkesf_per hektar_aldersklasser_tab.px`, men filen i mappen heter nu
+  `PS_Virkesf_per_hektar_aldersklasser_tab.px`. Den gamla sökvägen ger HTTP 400
+  när man försöker hämta tabellen.
+- **Nya tabeller saknas.** Hos Norrköping ligger `INK04.px` i databasen
+  Inkomster, men indexet har den inte. Den går att hämta med sin sökväg, men den
+  syns aldrig i en lista som byggs av sökningen.
+
+Ibland är skillnaden stor. För Linköpings databas `Linkoping` gav sökningen 34
+tabeller, varav 4 inte finns; mapparna innehåller 375.
+
+## Varför mapparna tar lång tid
+
+Varje webbplats begränsar hur tätt man får anropa den. Gränsen står i
+`?config`, till exempel
+
+```
+{"maxValues":1000,"maxCells":100000,"maxCalls":10,"timeWindow":10}
+```
+
+alltså högst 10 anrop per 10 sekunder. Paketet håller sig under gränsen, annars
+spärrar servern (Norrköpings server stänger av en stund, och andra svarar
+HTTP 429). En databas med 200 mappar tar då minst 200 sekunder att gå igenom,
+hur snabb servern än är. Sökningen klarar sig med ett anrop, plus några för att
+hämta mappnamnen till ämnesträdet.
+
+Uppmätt 2026-12-09, första gången i en session:
+
+| Leverantör | Tabeller | Med sökningen | Med mapparna |
+|---|---|---|---|
+| Statistikcentralen (`"statfin"`) | 1 537 | 2 s | 224 s |
+| Folkhälsomyndigheten (`"fohm"`) | 1 699 | 31 s | 135 s |
+| Jordbruksverket (`"sjv"`) | 598 | 7 s | 43 s |
+| Energimyndigheten (`"energimyndigheten"`) | 399 | 10 s | 41 s |
+| Nordic Statistics (`"nordicstats"`) | 266 | 1 s | 30 s |
+| Karlstad (`"karlstad"`) | 139 | 0,2 s | 22 s |
+
+## Vad paketet gör
+
+Paketet använder sökningen när webbplatsen har den, eftersom den är snabb. Men
+för de leverantörer där sökindexet visade sig vara fel när det jämfördes med
+mapparna läses mapparna i stället, så att listan blir rätt:
+
+- `"slu_skog"` och `"energimyndigheten"`
+- `"goteborg"` och `"goteborg_socioekonomi"`
+- `"karlstad"`
+- `"linkoping"`, `"linkoping_delomraden"`, `"linkoping_skolkvalitet"` och
+  `"linkoping_enkater"`
+- `"norrkoping_inkomster"`
+
+Webbplatser utan söktjänst, som Skolverket, Örebro och flera av Linköpings och
+Norrköpings databaser, läser alltid mapparna. När paketet läser mapparna säger
+det det:
+
+```{r}
+tabs <- pxr_get_all_tabs("energimyndigheten")
+#> PxWeb API v1 has no list of tables: reading every folder of
+#> https://pxexternal.energimyndigheten.se/api/v1/sv/... This can take a few
+#> minutes. The result is kept for this session.
+```
+
+Listan sparas sedan för resten av R-sessionen, så det tar bara tid första gången.
+Gränssnittet sparar den dessutom på disk i ett dygn
+(`tools::R_user_dir("pxweb2rgui", "cache")`), så nästa gång du öppnar det går det
+fort. Knappen "Hämta tabellistan på nytt" läser den igen.
+
+Om en annan leverantörs sökindex blir inaktuellt märker paketet det inte av sig
+självt. Märker du att en tabell i listan inte går att hämta, eller att en tabell
+du ser på webbplatsen saknas, är det troligen det som har hänt.
+
+## Vad du själv kan göra
+
+- **Ange tabell-id med sökväg i skript.** I API v1 är tabell-id tabellens
+  sökväg, till exempel `"Animalieproduktion/Mejeriproduktion/JO0604A1.px"`. Ett
+  id utan mappar, som `"JO0604A1"`, fungerar också, men då måste paketet läsa
+  tabellistan för att hitta sökvägen. Med hela sökvägen behövs ingen tabellista
+  alls, och skriptet går fort också första gången.
+- **Välj rätt databas direkt.** Varje databas är en egen leverantör, till
+  exempel `"linkoping_basomraden"`. Det går fortare att läsa en databas än flera.
+- **Vänta om servern spärrar.** Får du "Request Rejected", HTTP 429 eller ett
+  JSON-fel efter många anrop i rad har servern spärrat en stund. Vänta någon
+  minut och försök igen.
+
+## Felkonfigurerade PxWeb-databaser
+
+PxWeb skiljer på en variabels **kod** och dess **namn** (etikett). Koden är tänkt
+som en stabil identifierare för program: kort, lika på alla språk och utan
+specialtecken. Namnet är det människor läser. Hos SCB ser det ut så här:
+
+```{r}
+pxr_get_variables("scb", "TAB638")$code
+#> [1] "Region"      "Civilstand"  "Alder"       "Kon"         "ContentsCode"
+#> [6] "Tid"
+tail(pxr_get_codes("scb", "TAB638", "Tid"), 3)
+#> [1] "2022" "2023" "2024"
+```
+
+Variablerna har koder som `Kon` och `Tid`, koden för året 2024 är `"2024"` och
+koden för en kommun är kommunkoden, till exempel `"1480"` för Göteborg. Många
+databaser är konfigurerade på andra sätt. Paketet fungerar med dem, men det finns
+fällor, och de beskrivs nedan.
+
+### Vilka databaser det gäller
+
+Tabellen bygger på ett stickprov av sex tabeller per leverantör och databas,
+2026-12-09. En leverantör utan markering kan därför ändå ha enstaka tabeller av
+det slaget, och tvärtom gäller en markering inte nödvändigtvis varje tabell.
+
+- **Löpnummer:** variabler där koderna är `0, 1, 2, ...` eller `1, 2, 3, ...` i
+  stället för årtal, regionkoder eller könskoder. Klassificeringar utan någon
+  officiell kod, som byggår i intervall, räknas inte.
+- **Å, ä och ö:** variabelkoder med bokstäver utanför ASCII, ofta också med
+  mellanslag, som `"Folkbokföring län/kommun"`.
+- **Ingen tidsmarkering:** en variabel med år eller perioder som inte är
+  markerad som tid i tabellen.
+
+| Leverantör | Löpnummer | Å, ä och ö i koderna | Ingen tidsmarkering |
+|---|---|---|---|
+| `"scb"`, `"ssb"`, `"statfin"`, `"nordicstats"`, `"konj_prognos"` | | | |
+| `"skolverket"`, `"mcf"` | | | |
+| `"dst"` | | danska bokstäver, som `OMRÅDE` och `KØN` | |
+| `"fohm"`, `"konj"`, `"tillvaxtanalys"`, `"kulturanalys"`, `"vgr_personal"` | | ja | |
+| `"energimyndigheten"` | | ja | |
+| `"sjv"` | år, län och region | ja, i en del tabeller | |
+| `"csn"` | år, läsår, halvår, län och kommun, kön | ja | halvår, datum |
+| `"slu_skog"` | år | ja | |
+| `"lansstyrelsen"` | år, län | ja | |
+| `"vgr_arbetsmarknad"` | år (8 av 13 tabeller), region | ja | |
+| `"vgr_demografi"` | år (2 av 10 tabeller) | ja | |
+| `"vgr_folkhalsa"` | år (2 av 6 tabeller), region | ja | |
+| `"vgr_gransregional"` | år (19 av 21 tabeller), region | ja | |
+| `"goteborg"` | | ja | |
+| `"goteborg_socioekonomi"` | | ja | indelningsår |
+| `"helsingborg"` | år (i en del tabeller), delområde | ja | år, valår |
+| `"karlstad"` | | ja | |
+| `"linkoping"` och de andra databaserna i Linköping | | ja | |
+| `"linkoping_ungdom"` | år | ja | |
+| `"norrkoping_skola"` | år, läsår, kön | ja | termin |
+| De andra åtta databaserna i Norrköping | år, kön, kommun | ja | |
+| `"orebro"` | år, betjäningsområde, kön | ja | |
+
+VGR:s databaser är kontrollerade tabell för tabell, inte bara med stickprov. I
+`"vgr_arbetsmarknad"` är åren löpnummer i tabellerna om näringsliv, pendling och yrke,
+men inte i Arbetsförmedlingens månadstabeller, där koden är perioden, som `2026M10`.
+I `"vgr_demografi"` gäller det två av de tidigare befolkningsprognoserna och i
+`"vgr_folkhalsa"` de två tabellerna per kommun `Halsa_kommun.px` och
+`Livsvillkor_kommun.px`. I `"vgr_personal"` är koden årtalet i alla tabeller.
+
+Skogsstyrelsen (`"skogsstyrelsen"`, `"skogsstyrelsen_d"`) gick inte att kontrollera,
+eftersom servern avbröt anslutningen.
+
+Hos Göteborg finns dessutom tabeller där åren står i **fallande** ordning, med det
+senaste året först; se avsnittet om det nedan.
+
+### Koder som är löpnummer
+
+Hos flera leverantörer är koderna för år inte årtalet utan ett löpnummer:
+
+```{r}
+tab <- "Arbetsmarknad/AM00.px"
+tail(pxr_get_codes("helsingborg", tab, "årtal"), 3)
+#> [1] "1" "2" "3"
+tail(pxr_get_labels("helsingborg", tab, "årtal"), 3)
+#> [1] "2022" "2023" "2024"
+```
+
+Samma sak gäller till exempel Örebro (koderna `8`–`10` för 2016–2018 i en tabell)
+och Jordbruksverket (koderna `0`–`30` för 1995–2025 i tabellen över
+mjölkproduktion). Hos flera leverantörer gäller det också regioner och kön:
+
+| Leverantör | Variabel | Kod = namn |
+|---|---|---|
+| `"vgr_arbetsmarknad"` | `region` | `0` = Västra Götaland, `1` = Ale, `2` = Alingsås |
+| `"helsingborg"` | `delområde` | `0` = 001 Norr, `1` = 002 Tågaborg N |
+| `"orebro"` | `betjäningsområde` | `0` = Örebro kommun, `1` = 011 Östernärke S |
+| `"sjv"` | `Län` | `0` = 00 Riket, `1` = 01 Stockholms län, `2` = 03 Uppsalas län |
+| `"csn"` | `Kön` | `0` = Kvinnor, `1` = Män, `2` = Totalt |
+| `"orebro"` | `kön` | `0` = Båda könen, `1` = Kvinnor, `2` = Män |
+
+Den riktiga koden står ibland först i namnet (`"01 Stockholms län"`), men koden är
+löpnumret. Det ger flera problem:
+
+- **Mönster träffar fel.** Mönster som `"202*"` jämförs med koderna, inte med
+  namnen. Hos Jordbruksverket finns ingen kod som börjar med 202, och `"2?"` ger
+  koderna 20–29, alltså åren 2015–2024. Se vignetten om jokertecken.
+- **Koderna går inte att koppla.** En kodkolumn (`code_variables`) med `"1"`,
+  `"2"` och `"3"` går inte att koppla ihop med andra källor. Kommunkoden
+  `"1480"` finns inte, och `"1"` är Ale i en tabell men något annat i nästa.
+- **Samma kön har olika koder.** Hos CSN är `"1"` män, hos Örebro kvinnor och hos
+  SCB män. Jämför aldrig koder för kön mellan leverantörer.
+- **Koderna kan byta betydelse.** Om leverantören lägger till ett tidigare år
+  eller en ny region och numrerar om, pekar en sparad kod på något annat än förut.
+  Ett skript som hämtar `"3"` hämtar då i tysthet fel år eller fel område.
+- **Samma kod betyder olika saker i olika tabeller.** När flera tabeller väljs i
+  gränssnittet kan koderna inte jämföras mellan tabellerna, så värdena väljs på
+  namn. Regioner slås aldrig ihop på namn, eftersom två orter kan heta likadant.
+
+Använd därför namnen. Ett värde i `query` som inte är en kod jämförs med namnen,
+så `"2024"` är året 2024 också i en tabell med löpnummer, och `"Alingsås"` är
+Alingsås. `from()`, `to()` och `range()` tar också namn:
+
+```{r}
+pxr_pxweb2_get_data(tab, base_url = "helsingborg",
+                    query = list(`årtal` = "range(2022, 2024)", `kön` = "*"))
+```
+
+Var försiktig med namn som också är koder. I en tabell där `"3"` är en kod
+betyder `"3"` alltid koden, inte namnet.
+
+### Koder med å, ä och ö
+
+I samma tabell hos Helsingborg heter variablerna `årtal`, `delområde`, `kön` och
+`sysselsättningsstatus`. Koderna är alltså svenska ord med å, ä och ö, inte korta
+ASCII-koder:
+
+```{r}
+pxr_get_variables("helsingborg", "Arbetsmarknad/AM00.px")$code
+#> [1] "årtal"                 "delområde"             "kön"
+#> [4] "sysselsättningsstatus"
+```
+
+Det gäller de flesta leverantörerna i tabellen ovan. Ofta innehåller koderna
+också mellanslag och andra tecken, som `"År (Femårsmedelvärde)"` hos SLU och
+`"Folkbokföring län/kommun"` hos CSN. Det fungerar, men:
+
+- **Namnen i `query` måste stå inom bakåtfnuttar**, eftersom de inte är giltiga
+  R-namn: `` list(`årtal` = "2024") ``. Koden som gränssnittet och
+  `pxr_query_list_template()` skriver gör det åt dig.
+- **Skriptet måste sparas som UTF-8.** Ett skript med å, ä och ö som sparas
+  eller läses med en annan teckenkodning får fel tecken, och då hittas inte
+  variabeln. I RStudio: File > Save with Encoding > UTF-8. I ett R-paket får
+  tecknen inte stå direkt i koden utan skrivs som `"\u00e5rtal"`.
+- **Kolumnnamnen får också å, ä och ö**, till exempel `årtal_code`. Kryssa i
+  "R-kompatibla kolumnnamn" i gränssnittet, eller använd
+  `janitor::clean_names()`, så blir de `artal` och `artal_code`.
+
+### Ingen variabel markerad som tid
+
+Hos Helsingborg är `årtal` inte heller markerad som tidsvariabel i tabellen.
+Samma sak gäller `valår` hos Helsingborg, halvår och datum hos CSN och
+indelningsår hos Göteborg. Då vet paketet inte vilken variabel som är tid:
+
+- `"9999"` (senaste perioden) gäller bara tabellens tidsvariabel och blir här en
+  ogiltig kod.
+- `top(n)` ger de `n` första värdena i tabellens ordning, alltså oftast de
+  **äldsta** åren, inte de senaste.
+
+Välj åren med namn i stället, till exempel `"2024"` eller `"from(2022)"`.
+
+### Åren i fallande ordning
+
+Hos Göteborg finns tabeller där tidsvariabeln är markerad men åren står med det
+senaste först, till exempel `30_Manadsfolkm_MO21.px` (folkmängd per månad), där
+åren går från 2026 till 2013. Paketet läser ordningen från koderna, eller från
+namnen när koderna är löpnummer, så `"9999"` och `top(n)` ger ändå de senaste
+åren och `bottom(n)` de tidigaste. Men `pxr_get_codes()` och `pxr_get_labels()`
+visar åren i tabellens ordning, med det senaste först, och `from()` och `to()`
+följer också tabellens ordning:
+
+```{r}
+tab <- "Mellanområden 2021-/Befolkning/Folkmängd/Folkmängd månadsvis/30_Manadsfolkm_MO21.px"
+# År = "9999"               2026
+# År = "top(2)"             2026, 2025
+# År = "bottom(2)"          2014, 2013
+# År = "from(2020)"         2020, 2019, ..., 2013  (åren före 2020)
+# År = "to(2020)"           2026, 2025, ..., 2020
+# År = "range(2020, 2026)"  2026, 2025, ..., 2020
+```
+
+Använd `range()`, som ger samma år åt båda hållen, eller räkna upp åren.
+
+### Hur du känner igen en felkonfigurerad databas
+
+Titta på variablerna och koderna innan du skriver ett skript:
+
+```{r}
+tab <- "Befolkning/BEF02.px"
+pxr_get_variables("orebro", tab)          # koder med å, ä och ö? role "time"?
+pxr_get_codes("orebro", tab, "år")        # löpnummer i stället för årtal?
+pxr_get_labels("orebro", tab, "år")       # vad löpnumren betyder
+```
+
+Kolumnen `role` i `pxr_get_variables()` visar om en variabel är markerad som tid
+(`"time"`). Är koderna löpnummer: välj värdena på namn, och spara namnen och
+inte koderna om du kopplar ihop data med andra källor.

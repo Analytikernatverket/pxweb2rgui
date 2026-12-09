@@ -17,6 +17,12 @@
 
 ## Rättat
 
+* I tabeller där åren står med det senaste först, som Göteborgs folkmängd per månad
+  (`30_Manadsfolkm_MO21.px`, 2026 till 2013), gav `"9999"` det äldsta året, och
+  `bottom(n)` gav de senaste åren (API v1 och Danmarks Statistik). Nu läses
+  ordningen från koderna, eller från namnen när koderna är löpnummer, så `"9999"`
+  och `top(n)` ger de senaste och `bottom(n)` de tidigaste perioderna. Det gäller
+  också "Senaste perioden" i gränssnittet.
 * API v1: hos leverantörer där webbplatsens sökning visats ge en felaktig tabellista
   läses listan i `pxr_get_all_tabs()`, `pxr_search_tabs()` och gränssnittet nu av
   webbplatsens mappar: `"slu_skog"`, `"energimyndigheten"`, `"goteborg"`,
@@ -33,6 +39,10 @@
 
 ## Dokumentation
 
+* Ny vignette, `vignette("laddningstider", package = "pxweb2rgui")`: varför
+  tabellistan tar lång tid hos en del leverantörer (sökningen mot mapparna), och vilka
+  databaser som är felkonfigurerade, med löpnummer som koder, å, ä och ö i koderna
+  eller ingen variabel markerad som tid, och hur du hanterar dem.
 * Exemplen för `pxr_add_provider()` lägger till Ålands statistik- och utredningsbyrå
   (ÅSUB) i stället för Helsingborg, som nu är inbyggd.
 

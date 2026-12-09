@@ -499,7 +499,8 @@
     } else if (identical(tb$kind, "top") && is_time) {
       list(filter = "top", values = list(as.character(tb$n)))
     } else if (!is.null(tb)) {
-      codes <- valid_values_list[[s$variableCode]]$code
+      ok <- valid_values_list[[s$variableCode]]
+      codes <- if (is_time) .pxweb2_time_ascending(ok$code, ok$label) else ok$code
       list(filter = "item",
            values = as.list(.pxweb2_top_bottom_codes(tb$kind, tb$n, codes, is_time)))
     } else {

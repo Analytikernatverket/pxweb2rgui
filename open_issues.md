@@ -71,6 +71,15 @@ Underlag: skripten och utdata i `H:/R/agent_workspace/pxweb2rgui_0.25.0_kommuner
   för andra variabler än tid är `top(n)` de första och `bottom(n)` de sista värdena.
   Tester i `tests/testthat/test-top-bottom.R`; de misslyckades på baslinjen
   (`H:\R\agent_workspace\pxweb2rgui_devel_topbottom\fore`) och går igenom nu.
+- **`"9999"` ger det äldsta året när tabellen har åren i fallande ordning.** Hos
+  Göteborg (`30_Manadsfolkm_MO21.px`, åren 2026 till 2013) ger `"9999"` 2013, medan
+  `top(1)` ger 2026. Hittat 2026-12-09 vid kartläggningen till vignetten
+  `laddningstider`. Status: **rättat 2026-12-09**. `.pxweb2_time_ascending()` läser
+  ordningen, och `"9999"` och `bottom(n)` använder den. Tester i
+  `tests/testthat/test-tid-fallande.R`; de misslyckades före rättningen (6 av 9)
+  och går igenom nu. Kvar: `from()` och `to()` följer tabellens ordning, så i en
+  sådan tabell ger `from(2020)` 2020 och åren före. Status för det: öppen, beskrivet
+  i vignetten.
 - **`"9999"` fungerar bara när tabellen markerar en variabel som tid.** Helsingborgs
   tabeller (API v1) har `årtal` utan tidsroll, så där är `"9999"` en ogiltig kod.
   Status: öppen, beskrivet i vignetten om jokertecken.

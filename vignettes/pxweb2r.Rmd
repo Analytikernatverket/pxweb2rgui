@@ -327,7 +327,9 @@ period), `top(n)`, `from()`, `to()` and `range()` are understood. Patterns with
 codes: `Region = "14??"` is the municipalities of Västra Götaland, and
 `Tid = "202*"` the years 2020–2029. The help page, under "Selecting values",
 and `vignette("jokertecken", package = "pxweb2rgui")` (in Swedish) have the
-details. By default
+details. `vignette("laddningstider", package = "pxweb2rgui")` (in Swedish) lists
+the databases whose codes are running numbers or contain non-ASCII letters, and
+explains why some table lists take long to load. By default
 only labels are returned; `code_variables` adds a code column,
 `<variable>_code`, for the variables you name.
 
