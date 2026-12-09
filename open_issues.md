@@ -2,7 +2,7 @@
 
 Det som hittats vid granskning men inte rättats. Datum, var det hittades och status.
 
-## Utvecklingsversionen: nya leverantörer (2026-12-09)
+## Utvecklingsversionen 0.25.0.9000: nya leverantörer (2026-12-09)
 
 Underlag: skripten och utdata i `H:/R/agent_workspace/pxweb2rgui_0.25.0_kommuner/`.
 
