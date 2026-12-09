@@ -7,3 +7,4 @@
 ^\.git$
 ^tests/testthat/_problems$
 ^\.claude$
+^open_issues\.md$

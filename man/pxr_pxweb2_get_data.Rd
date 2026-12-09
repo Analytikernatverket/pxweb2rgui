@@ -21,7 +21,8 @@ pxr_pxweb2_get_data(
   include_aggregations = "none",
   auto_limit = 30L,
   code_variables = NULL,
-  quiet = FALSE
+  quiet = FALSE,
+  latest_period_across = "table"
 )
 }
 \arguments{
@@ -38,7 +39,8 @@ values to fetch. \code{NULL} fetches all values. Both codes and labels are
 accepted when \code{allow_label_values = TRUE}: a value that is a code in the table
 means that code, and any other value is matched against the labels. So \code{"2025"}
 is the year 2025 also in a table whose codes for years are running numbers,
-and \code{from()}, \code{to()} and \code{range()} take labels too. With several tables, a variable
+and \code{from()}, \code{to()} and \code{range()} take labels too. Patterns with \code{*} and \verb{?}
+and other special values are described under "Selecting values" below. With several tables, a variable
 that a table has but \code{query} does not name gets all its values in that table,
 as with a single table; \code{NA} leaves it out.}
 
@@ -90,12 +92,16 @@ for regions and variables whose metadata says that the code is shown with the
 value. Other labels are left as they are, e.g. \code{"20 år"} with the code \code{20}.}
 
 \item{latest_period_code}{Code that in a query means "fetch the latest time
-period". With several tables, each table gets its own latest period. It only
-applies to a table's time variable; elsewhere it is an ordinary code. \code{NULL}
-disables the feature.}
+period". With several tables, \code{latest_period_across} decides which period that
+is. It only applies to a table's time variable; elsewhere it is an ordinary
+code. \code{NULL} disables the feature.}
 
-\item{allow_api_wildcards}{If \code{TRUE}, \code{"*"} in queries is passed on as an API
-wildcard instead of being matched against valid values.}
+\item{allow_api_wildcards}{If \code{TRUE} (default), patterns with \code{*} and \verb{?} and
+the expressions \code{from()}, \code{to()} and \code{range()} in \code{query} are turned into
+the codes they mean, before the call (see "Selecting values" below).
+\code{FALSE} turns this off: they are then ordinary values, which a table
+normally does not have, so \code{on_all_values_invalid} decides what happens.
+\code{"*"} alone (all values), \code{top(n)} and \code{bottom(n)} work either way.}
 
 \item{harmonise_variable_names}{Named vector for renaming variables so that
 several tables get the same variable name, e.g. \code{c(Region = "Kommun")}.}
@@ -134,6 +140,22 @@ error, mismatched result structures across tables) are never suppressed -
 \code{quiet} only silences messages about things the query was already
 designed to expect, which is typically the case in a finished, tested
 script. Default \code{FALSE} keeps today's behaviour.}
+
+\item{latest_period_across}{Which period \code{latest_period_code} means when several
+tables are fetched at once:
+\itemize{
+\item \code{"table"} (the default): each table's own latest period.
+\item \code{"any"}: the latest period in any of the tables. A table that has neither
+it nor any other period asked for is not fetched, and a message says so.
+\item \code{"common"}: the latest period that every table has. It is an error if the
+tables have no period in common.
+}
+
+The periods are compared as text, so the tables should have the same kind of
+periods, e.g. years. Only the tables whose time variable is asked for
+\code{latest_period_code} are compared. With one table the argument has no
+effect. \code{"any"} and \code{"common"} need \code{query} as a named list; a query in the
+PxWeb format (\code{selection}) gives an error.}
 }
 \value{
 A \code{tibble} with the fetched data. With several tables, the first
@@ -170,6 +192,46 @@ leaving it out would give the whole country. Messages say what
 was done. Columns that only some tables have are \code{NA} in the rows of the other
 tables, as with \code{\link[dplyr:bind_rows]{dplyr::bind_rows()}}, and a warning says which.
 }
+\section{Selecting values}{
+
+A value in \code{query} can be a code, a label (with \code{allow_label_values = TRUE})
+or one of these:
+\itemize{
+\item \code{"*"}: all values of the variable.
+\item A pattern with \code{*} (any number of characters) or \verb{?} (exactly one
+character). It is matched against the whole code, and upper and lower case
+differ. At Statistics Sweden \code{Region = "14??"} is the 49 municipalities of
+Västra Götaland, \code{"14*"} the county \code{"14"} too, and \code{Tid = "202*"} the
+years 2020–2029 that the table has. Patterns are matched against codes only, not labels:
+\code{"Göte*"} finds nothing. They can be mixed with codes, as in
+\code{c("14*", "0180")}. Look at the codes with \code{\link[=pxr_get_codes]{pxr_get_codes()}} first: in some
+tables the codes of the years are running numbers, and then \code{"202*"}
+finds nothing; use \code{"from(2020)"} there, which takes labels.
+\item \code{from(x)}, \code{to(x)} and \code{range(x, y)}: the values from \code{x}, up to \code{x}, or
+between \code{x} and \code{y}, in the table's order. \code{x} and \code{y} can be codes or
+labels, e.g. \code{range(Göteborg, Mölndal)}.
+\item \code{top(n)} and \code{bottom(n)}: in the time variable the \code{n} latest or earliest
+periods, e.g. \code{Tid = "top(2)"} for the two latest. In other variables the
+first or last \code{n} values in the table's order, e.g. \code{Region = "top(2)"}
+for the first two regions. This is how PxWeb API v2 defines them, and the
+package gives the same values with API v1 and at Statistics Denmark. The
+time variable is the one the table marks as time; in a table that marks
+none, \code{top(n)} is the first \code{n} years.
+\item \code{latest_period_code}, \code{"9999"} by default: the latest period, only in the
+time variable.
+\item \code{"**"}: all values and all aggregations of the variable. Only PxWeb API v2
+has aggregations; elsewhere it is the same as \code{"*"}, with a warning.
+\item \code{NA}: the variable is left out of the call.
+}
+
+Patterns and \code{from()}, \code{to()} and \code{range()} are turned into the table's codes
+before the call (unless \code{allow_api_wildcards = FALSE}), so they work with
+every provider and a large request is split as any list of codes. With
+several tables, each table's own codes are used. A pattern that matches no
+code is an invalid value, and \code{on_all_values_invalid} decides what happens:
+an error by default.
+}
+
 \examples{
 # The examples need internet access. Each call fetches only a few cells.
 
@@ -208,6 +270,16 @@ pxr_pxweb2_get_data(
                ContentsCode = c("000007ME", "BE0101N1"), Tid = c("2024", "2025"))
 )
 
+# "9999" with several tables: by default each table gets its own latest year.
+# With latest_period_across = "any" it is the latest year in any of the tables,
+# 2025, and TAB638, which lacks it, is not fetched.
+pxr_pxweb2_get_data(
+  c("TAB5557", "TAB638"),
+  query = list(Region = "20", Civilstand = "OG", Alder = "20", Kon = "*",
+               ContentsCode = c("000007ME", "BE0101N1"), Tid = "9999"),
+  latest_period_across = "any"
+)
+
 # Another provider: Statistics Norway, population of Oslo in the latest year
 pxr_pxweb2_get_data(
   "07459",
@@ -235,8 +307,8 @@ pxr_pxweb2_get_data(
 
 # Region Västra Götaland: one provider per database
 pxr_pxweb2_get_data(
-  "Arbetsmarknad/forvarvsfrekvens.px",
-  query = list(tid = "2000", region = "Sverige", `kön` = "män", `ålder` = "20-64"),
+  "Pendling/pendling.px",
+  query = list(tid = "9999", region = "Ale", `kön` = "båda könen", pendlingstyp = "*"),
   base_url = "vgr_arbetsmarknad"
 )
 

@@ -8,7 +8,8 @@ pxr_search_tabs(
   provider = "scb",
   updated_since = NULL,
   lang = NULL,
-  search_str
+  search_str,
+  include_discontinued = FALSE
 )
 }
 \arguments{
@@ -49,10 +50,17 @@ provider's default language.}
 
 \item{search_str}{A character vector of texts. A table is kept if its name
 contains at least one of them. Obligatorisk.}
+
+\item{include_discontinued}{If \code{TRUE}, discontinued tables (tables that are
+no longer updated) are listed too, and the result gets the column
+\code{discontinued}. \code{FALSE} (the default) leaves them out. PxWeb API v1 does not
+say which tables are discontinued, so there every table is listed either way
+and \code{discontinued} is \code{NA}.}
 }
 \value{
 A data frame with the columns \code{tabellid}, \code{tab_name} and \code{updated},
-as \code{\link[=pxr_get_all_tabs]{pxr_get_all_tabs()}}. Empty if no table matches.
+and \code{discontinued} if \code{include_discontinued = TRUE}, as \code{\link[=pxr_get_all_tabs]{pxr_get_all_tabs()}}.
+Empty if no table matches.
 }
 \description{
 Lists the tables of a provider whose names contain any of the given texts,

@@ -54,7 +54,7 @@ test_that("base_url is normalised whether given as root or tables endpoint", {
 test_that("custom providers can be added and the default changed with options", {
   old <- options(pxweb2r.providers = NULL, pxweb2r.base_url = NULL)
   on.exit(options(old))
-  pxweb2_add_provider("test", "https://example.org/api/v2", name = "Testbyrån",
+  pxr_add_provider("test", "https://example.org/api/v2", name = "Testbyrån",
                       default_lang = "fi", languages = c("fi", "sv"))
   p <- pxweb2_providers()
   expect_identical(p$tables_url[p$id == "test"], "https://example.org/api/v2/tables/")
@@ -137,10 +137,10 @@ test_that("search_tables uses the provider's tables endpoint and language", {
   expect_identical(res$id, "07459")
 })
 
-test_that("pxweb2_add_provider without languages does not invent the language 'NA'", {
+test_that("pxr_add_provider without languages does not invent the language 'NA'", {
   old <- options(pxweb2r.providers = NULL)
   on.exit(options(old), add = TRUE)
-  pxweb2_add_provider("testprov", "https://example.invalid/api/v2/")
+  pxr_add_provider("testprov", "https://example.invalid/api/v2/")
   p <- pxweb2_providers()
   expect_true(is.na(p$languages[p$id == "testprov"]))
   cfg <- list(maxDataCells = 150000)

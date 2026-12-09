@@ -123,17 +123,15 @@
 }
 
 # The request body of a query_list in v2 form. In this API "(2)" means the second
-# latest period, not the two latest, so top(n) and bottom(n) become lists of codes.
-.dst_post_body <- function(body, table, lang, valid_values_list) {
+# latest period, not the two latest, so top(n) and bottom(n) become lists of codes,
+# as in PxWeb API v2, see .pxweb2_top_bottom_codes().
+.dst_post_body <- function(body, table, lang, valid_values_list, time_vars = character()) {
   variables <- lapply(body$selection, function(s) {
     vals <- as.character(unlist(s$valueCodes, use.names = FALSE))
-    m <- if (length(vals) == 1) {
-      regmatches(vals, regexec("^\\s*(top|bottom)\\s*\\(\\s*(\\d+)\\s*\\)\\s*$", vals, ignore.case = TRUE))[[1]]
-    }
-    if (length(m) == 3) {
-      codes <- valid_values_list[[s$variableCode]]$code
-      pick <- if (tolower(m[2]) == "top") utils::tail else utils::head
-      vals <- pick(codes, as.integer(m[3]))
+    tb <- .pxweb2_top_bottom(vals)
+    if (!is.null(tb)) {
+      vals <- .pxweb2_top_bottom_codes(tb$kind, tb$n, valid_values_list[[s$variableCode]]$code,
+                                       s$variableCode %in% time_vars)
     }
     list(code = s$variableCode, values = as.list(vals))
   })

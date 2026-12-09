@@ -7,6 +7,10 @@ nrow(alla)
 # Only tables updated since 1 October 2026
 pxr_get_all_tabs("scb", updated_since = "2026-10-01")
 
+# Discontinued tables too, with a column that says which they are
+med_avslutade <- pxr_get_all_tabs("scb", include_discontinued = TRUE)
+table(med_avslutade$discontinued)
+
 # Statistics Norway, table names in English
 head(pxr_get_all_tabs("ssb", updated_since = "2026-10-01", lang = "en"))
 

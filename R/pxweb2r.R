@@ -67,6 +67,43 @@
 #' was done. Columns that only some tables have are `NA` in the rows of the other
 #' tables, as with [dplyr::bind_rows()], and a warning says which.
 #'
+#' @section Selecting values:
+#' A value in `query` can be a code, a label (with `allow_label_values = TRUE`)
+#' or one of these:
+#'
+#' * `"*"`: all values of the variable.
+#' * A pattern with `*` (any number of characters) or `?` (exactly one
+#'   character). It is matched against the whole code, and upper and lower case
+#'   differ. At Statistics Sweden `Region = "14??"` is the 49 municipalities of
+#'   Västra Götaland, `"14*"` the county `"14"` too, and `Tid = "202*"` the
+#'   years 2020–2029 that the table has. Patterns are matched against codes only, not labels:
+#'   `"Göte*"` finds nothing. They can be mixed with codes, as in
+#'   `c("14*", "0180")`. Look at the codes with [pxr_get_codes()] first: in some
+#'   tables the codes of the years are running numbers, and then `"202*"`
+#'   finds nothing; use `"from(2020)"` there, which takes labels.
+#' * `from(x)`, `to(x)` and `range(x, y)`: the values from `x`, up to `x`, or
+#'   between `x` and `y`, in the table's order. `x` and `y` can be codes or
+#'   labels, e.g. `range(Göteborg, Mölndal)`.
+#' * `top(n)` and `bottom(n)`: in the time variable the `n` latest or earliest
+#'   periods, e.g. `Tid = "top(2)"` for the two latest. In other variables the
+#'   first or last `n` values in the table's order, e.g. `Region = "top(2)"`
+#'   for the first two regions. This is how PxWeb API v2 defines them, and the
+#'   package gives the same values with API v1 and at Statistics Denmark. The
+#'   time variable is the one the table marks as time; in a table that marks
+#'   none, `top(n)` is the first `n` years.
+#' * `latest_period_code`, `"9999"` by default: the latest period, only in the
+#'   time variable.
+#' * `"**"`: all values and all aggregations of the variable. Only PxWeb API v2
+#'   has aggregations; elsewhere it is the same as `"*"`, with a warning.
+#' * `NA`: the variable is left out of the call.
+#'
+#' Patterns and `from()`, `to()` and `range()` are turned into the table's codes
+#' before the call (unless `allow_api_wildcards = FALSE`), so they work with
+#' every provider and a large request is split as any list of codes. With
+#' several tables, each table's own codes are used. A pattern that matches no
+#' code is an invalid value, and `on_all_values_invalid` decides what happens:
+#' an error by default.
+#'
 #' @param table Table id (e.g. `"TAB6104"`) or a vector of table ids, e.g.
 #'   `c("TAB5557", "TAB638")`. Repeated ids are fetched once. In PxWeb API v1 the
 #'   id is the table's path below `base_url`, e.g.
@@ -79,7 +116,8 @@
 #'   accepted when `allow_label_values = TRUE`: a value that is a code in the table
 #'   means that code, and any other value is matched against the labels. So `"2025"`
 #'   is the year 2025 also in a table whose codes for years are running numbers,
-#'   and `from()`, `to()` and `range()` take labels too. With several tables, a variable
+#'   and `from()`, `to()` and `range()` take labels too. Patterns with `*` and `?`
+#'   and other special values are described under "Selecting values" below. With several tables, a variable
 #'   that a table has but `query` does not name gets all its values in that table,
 #'   as with a single table; `NA` leaves it out.
 #' @param lang Language for metadata and labels, e.g. `"sv"` or `"en"`. `NULL`
@@ -122,11 +160,15 @@
 #'   for regions and variables whose metadata says that the code is shown with the
 #'   value. Other labels are left as they are, e.g. `"20 år"` with the code `20`.
 #' @param latest_period_code Code that in a query means "fetch the latest time
-#'   period". With several tables, each table gets its own latest period. It only
-#'   applies to a table's time variable; elsewhere it is an ordinary code. `NULL`
-#'   disables the feature.
-#' @param allow_api_wildcards If `TRUE`, `"*"` in queries is passed on as an API
-#'   wildcard instead of being matched against valid values.
+#'   period". With several tables, `latest_period_across` decides which period that
+#'   is. It only applies to a table's time variable; elsewhere it is an ordinary
+#'   code. `NULL` disables the feature.
+#' @param allow_api_wildcards If `TRUE` (default), patterns with `*` and `?` and
+#'   the expressions `from()`, `to()` and `range()` in `query` are turned into
+#'   the codes they mean, before the call (see "Selecting values" below).
+#'   `FALSE` turns this off: they are then ordinary values, which a table
+#'   normally does not have, so `on_all_values_invalid` decides what happens.
+#'   `"*"` alone (all values), `top(n)` and `bottom(n)` work either way.
 #' @param harmonise_variable_names Named vector for renaming variables so that
 #'   several tables get the same variable name, e.g. `c(Region = "Kommun")`.
 #' @param deso_regso_versions Handling of multiple DeSO/RegSO versions:
@@ -158,6 +200,19 @@
 #'   `quiet` only silences messages about things the query was already
 #'   designed to expect, which is typically the case in a finished, tested
 #'   script. Default `FALSE` keeps today's behaviour.
+#' @param latest_period_across Which period `latest_period_code` means when several
+#'   tables are fetched at once:
+#'   * `"table"` (the default): each table's own latest period.
+#'   * `"any"`: the latest period in any of the tables. A table that has neither
+#'     it nor any other period asked for is not fetched, and a message says so.
+#'   * `"common"`: the latest period that every table has. It is an error if the
+#'     tables have no period in common.
+#'
+#'   The periods are compared as text, so the tables should have the same kind of
+#'   periods, e.g. years. Only the tables whose time variable is asked for
+#'   `latest_period_code` are compared. With one table the argument has no
+#'   effect. `"any"` and `"common"` need `query` as a named list; a query in the
+#'   PxWeb format (`selection`) gives an error.
 #'
 #' @return A `tibble` with the fetched data. With several tables, the first
 #'   column `table_id` says which table a row comes from.
@@ -180,9 +235,14 @@ pxr_pxweb2_get_data <- function(
     include_aggregations = "none",           # controls aggregations in valid_values_list (see pxweb2_get_values): "none"/FALSE = none, "all"/TRUE = all, "auto" = auto, "codelists" = metadata only, or a named vector c(Region = "agg_RegionLA2018")
     auto_limit = 30L,                        # max total number of code-list calls when include_aggregations = "auto"
     code_variables = NULL,                   # variables that also get a code column "<label>_code": labels, codes or positions; NULL = labels only, "*" = all
-    quiet = FALSE                            # TRUE suppresses informational messages (include_aggregations/"auto", latest-period substitution, "invalid values removed") - never suppresses errors or genuine warnings
+    quiet = FALSE,                           # TRUE suppresses informational messages (include_aggregations/"auto", latest-period substitution, "invalid values removed") - never suppresses errors or genuine warnings
+    latest_period_across = "table"           # with several tables: "table" = each table's own latest period, "any" = the latest in any table, "common" = the latest that all tables have
 ){
   if (is.null(table)) stop("table_id must be supplied")
+  if (!is.character(latest_period_across) || length(latest_period_across) != 1 ||
+      !latest_period_across %in% c("table", "any", "common")) {
+    stop('latest_period_across must be "table", "any" or "common".', call. = FALSE)
+  }
   if (!on_all_values_invalid %in% c("stop", "*", "null")) {
     stop("Invalid value for on_all_values_invalid. Allowed: \"stop\", \"*\", \"null\".")
   }
@@ -216,7 +276,8 @@ pxr_pxweb2_get_data <- function(
         include_aggregations = include_aggregations,
         auto_limit = auto_limit,
         code_variables = code_variables,
-        quiet = quiet
+        quiet = quiet,
+        latest_period_across = latest_period_across
       )
     )
   }
@@ -346,6 +407,10 @@ pxr_pxweb2_get_data <- function(
       strip = .pxweb2_label_has_code(code, label, role, show)
     )
   
+  # the time variable decides what top(n) and bottom(n) mean in API v1 and at
+  # Statistics Denmark, see .pxweb2_top_bottom_codes()
+  time_vars_tb <- variables_df$code[variables_df$role %in% "time"]
+
   # all data is fetched here ============
   result_table <- purrr::map(query_chunks, function(req) {
 
@@ -357,7 +422,8 @@ pxr_pxweb2_get_data <- function(
       # the language is in the URL, and the body has another form than in v2
       .pxweb2_POST(
         data_url,
-        body = jsonlite::toJSON(.pxweb1_post_body(post$body, valid_values_list, output_format),
+        body = jsonlite::toJSON(.pxweb1_post_body(post$body, valid_values_list, output_format,
+                                                  time_vars = time_vars_tb),
                                 auto_unbox = TRUE),
         encode = "raw",
         httr::content_type_json(),
@@ -366,7 +432,8 @@ pxr_pxweb2_get_data <- function(
     } else if (is_dst) {
       .pxweb2_POST(
         data_url,
-        body = jsonlite::toJSON(.dst_post_body(post$body, table, lang, valid_values_list),
+        body = jsonlite::toJSON(.dst_post_body(post$body, table, lang, valid_values_list,
+                                               time_vars = time_vars_tb),
                                 auto_unbox = TRUE),
         encode = "raw",
         httr::content_type_json(),
@@ -518,59 +585,6 @@ pxweb2_table_updated <- function(
   # always ask the API - a cached copy could hide a fresh update
   pxweb2_get_metadata(table, base_url = base_url, use_cache = FALSE)$updated
 }
-
-#' Check whether a table needs updating
-#'
-#' Compares the table's update time in PxWeb with a timestamp of your own.
-#'
-#' @param table Table id. Obligatorisk.
-#' @param reference_datetime Timestamp to compare against, format
-#'   `"YYYY-MM-DDTHH:MM:SSZ"`. Obligatorisk.
-#' @param base_url Base URL of the PxWeb API v2.
-#'
-#' @return `TRUE` if the PxWeb table is newer than `reference_datetime`, `FALSE`
-#'   otherwise, or `NA` if the table's update value is missing.
-#' @noRd
-pxweb2_table_needs_update <- function(
-    table,
-    reference_datetime,                 # date + time to compare against, in the same format as Statistics Sweden's `updated` in the metadata,
-                                        # namely: 2026-06-02T00:59:31Z
-    base_url = .pxweb2_default_base_url()
-) {
-
-  base_url <- .pxweb2_normalise_base_url(base_url)
-  .pxweb2_check_table_id(table, base_url)
-
-  if (is.null(reference_datetime) || length(reference_datetime) != 1) {
-    stop("reference_datetime must be a text value of length 1.", call. = FALSE)
-  }
-
-  format_ok <- "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
-
-  if (!stringr::str_detect(reference_datetime, format_ok)) {
-    stop(
-      "reference_datetime must have the format 'YYYY-MM-DDTHH:MM:SSZ', e.g. '2025-05-28T06:00:00Z'.",
-      call. = FALSE
-    )
-  }
-
-  scb_updated <- pxweb2_table_updated(table, base_url = base_url)
-
-  if (is.na(scb_updated)) {
-    return(NA)
-  }
-
-  if (!stringr::str_detect(scb_updated, format_ok)) {
-    stop(
-      "The API's `updated` value does not have the expected format: ",
-      scb_updated,
-      call. = FALSE
-    )
-  }
-
-  scb_updated > reference_datetime
-} # end function pxweb2_table_needs_update
-
 
 # split municipality code and municipality name into their own columns, and reduce
 # the region column to just the RegSO/DeSO name (the DeSO name equals its code)
@@ -1119,7 +1133,8 @@ pxweb2_table_needs_update <- function(
     include_aggregations = "none",
     auto_limit = 30L,
     code_variables = NULL,
-    quiet = FALSE
+    quiet = FALSE,
+    latest_period_across = "table"
 ) {
 
   if (!is.character(tables) || length(tables) < 1) {
@@ -1159,9 +1174,36 @@ pxweb2_table_needs_update <- function(
     }
   }
 
-  # "9999" is resolved by each table's own call, for its own time variable
+  # "9999" is resolved by each table's own call, for its own time variable,
+  # unless latest_period_across picks one period for all tables
   query_adjusted <- query
   tables_to_fetch <- tables
+  latest_period <- NULL
+  if (latest_period_across != "table" && .pxweb2_is_pxweb_query_list(query)) {
+    stop('latest_period_across = "', latest_period_across, '" needs the query as a named ',
+         'list, e.g. list(Tid = "9999"), not a query in the PxWeb format (selection).',
+         call. = FALSE)
+  }
+  if (latest_period_across != "table" && !is.null(latest_period_code) &&
+      !is.null(query) && !.pxweb2_is_pxweb_query_list(query)) {
+    # only the tables whose time variable is asked for latest_period_code count
+    asks <- vapply(tables, function(t) {
+      vdf <- pxweb2_get_variables(metadata_list[[t]])
+      q <- .pxweb2_harmonise_query_names(query_adjusted, variables_df = vdf,
+                                         harmonise_variable_names = harmonise_variable_names)
+      .pxweb2_asks_latest(q, vdf, latest_period_code)
+    }, logical(1))
+    if (any(asks)) {
+      latest_period <- .pxweb2_latest_across(lapply(metadata_list[asks], .pxweb2_time_codes),
+                                             latest_period_across)
+      if (!quiet) message(
+        "latest_period_code = '", paste(latest_period_code, collapse = "/"), "' means ",
+        latest_period, ", the latest period ",
+        if (latest_period_across == "any") "in any of the tables" else "that all the tables have",
+        " (the tables that are asked for it in their time variable)."
+      )
+    }
+  }
 
   # variables and values that some table has, to tell what no table has
   known_names <- character()
@@ -1194,6 +1236,7 @@ pxweb2_table_needs_update <- function(
       # only the variables and values that exist in this table
       for_table <- .pxweb2_query_for_table(query_table, variables_df_table, valid_values_table,
                                            latest_period_code = latest_period_code,
+                                           latest_period = latest_period,
                                            eliminate = on_all_values_invalid != "*",
                                            allow_label_values = allow_label_values,
                                            allow_api_wildcards = allow_api_wildcards,
@@ -1204,6 +1247,14 @@ pxweb2_table_needs_update <- function(
       for (var in names(for_table$found)) {
         written <- as_written[[var]]
         known_values[[written]] <<- union(known_values[[written]], for_table$found[[var]])
+      }
+      # has none of the periods asked for once latest_period_across chose the period:
+      # what it has still counts above, but it is not fetched (a time variable that
+      # can be eliminated would otherwise give every period)
+      if (for_table$lacks_latest) {
+        if (!quiet) message("Table ", table_id, " is not fetched: it lacks ", latest_period,
+                            ", the period latest_period_across chose.")
+        return(NULL)
       }
 
       # a required variable left out with NA cannot be called, whatever the mode
@@ -1293,6 +1344,30 @@ pxweb2_table_needs_update <- function(
 } # end function .pxweb2_get_multiple_tables
 
 
+# The codes of a table's time variable; empty if it has none
+.pxweb2_time_codes <- function(metadata) {
+  v <- pxweb2_get_variables(metadata)
+  tv <- v$code[v$role %in% "time"]
+  if (length(tv) == 0) return(character())
+  names(metadata$dimension[[tv[1]]]$category$label %||% list())
+}
+
+# The latest period in any ("any") or in every ("common") table. Tables without
+# a time variable are left out. Periods are compared as text.
+.pxweb2_latest_across <- function(periods, how) {
+  periods <- Filter(function(p) length(p) > 0, periods)
+  if (length(periods) == 0) {
+    stop("None of the tables has a time variable, so latest_period_across cannot be used.",
+         call. = FALSE)
+  }
+  p <- if (how == "common") Reduce(intersect, periods) else Reduce(union, periods)
+  if (length(p) == 0) {
+    stop('The tables have no time period in common, so latest_period_across = "common" ',
+         'cannot be used. Use "any" or "table".', call. = FALSE)
+  }
+  sort(p, decreasing = TRUE, method = "radix")[1]
+}
+
 # The part of a query that applies to one table: variables that the table lacks
 # are left out, and so are values it lacks. If the table has none of the values of
 # a variable it can eliminate, the variable is left out too (`left_out`). If it must
@@ -1309,10 +1384,11 @@ pxweb2_table_needs_update <- function(
 .pxweb2_query_for_table <- function(query, variables_df, valid_values_list,
                                     latest_period_code = NULL, eliminate = TRUE,
                                     allow_label_values = TRUE, allow_api_wildcards = TRUE,
-                                    codelist_ids = NULL) {
+                                    codelist_ids = NULL, latest_period = NULL) {
   if (is.null(query) || .pxweb2_is_pxweb_query_list(query)) {
     return(list(query = query, no_match = character(), left_out = character(),
-                required_na = character(), known_names = character(), found = list()))
+                required_na = character(), known_names = character(), found = list(),
+                lacks_latest = FALSE))
   }
   exact <- match(tolower(names(query)), tolower(variables_df$code))
   by_label <- match(tolower(names(query)), tolower(variables_df$label))
@@ -1325,6 +1401,7 @@ pxweb2_table_needs_update <- function(
   left_out <- character()
   required_na <- character()
   found <- list()
+  lacks_latest <- FALSE
   can_leave_out <- variables_df$code[variables_df$elimination %in% TRUE & !variables_df$role %in% "geo"]
   required <- variables_df$code[!variables_df$elimination %in% TRUE]
   time_vars <- variables_df$code[variables_df$role %in% "time"]
@@ -1346,9 +1423,16 @@ pxweb2_table_needs_update <- function(
     # for each value what it means in this table, nothing if the table lacks it
     means <- lapply(val, function(v) {
       vals <- if (is_agg) character() else .pxweb2_expand_value(v, codes[i], valid_values_list, allow_api_wildcards, allow_label_values)
-      vals[.pxweb2_match_values(vals, ok, allow_label_values) | (is_time & vals %in% latest_period_code)]
+      # one period for all tables (latest_period_across): a table that lacks it has
+      # no match; otherwise the latest-period code is kept and resolved per table
+      if (is_time && !is.null(latest_period)) vals[vals %in% latest_period_code] <- latest_period
+      keep_latest <- is_time & is.null(latest_period) & vals %in% latest_period_code
+      vals[.pxweb2_match_values(vals, ok, allow_label_values) | keep_latest]
     })
     hit <- lengths(means) > 0
+    if (is_time && !is.null(latest_period) && any(val %in% latest_period_code) && !any(hit)) {
+      lacks_latest <- TRUE
+    }
     found[[names(out)[i]]] <- val[hit]
     if (any(hit)) {
       out[[i]] <- unique(unlist(means, use.names = FALSE))
@@ -1360,7 +1444,20 @@ pxweb2_table_needs_update <- function(
     }
   }
   list(query = out, no_match = no_match, left_out = left_out, required_na = required_na,
-       known_names = known_names, found = found)
+       known_names = known_names, found = found, lacks_latest = lacks_latest)
+}
+
+# TRUE if the query gives latest_period_code for the table's time variable. Query
+# names are matched as in .pxweb2_query_for_table(): code first, then label.
+.pxweb2_asks_latest <- function(query, variables_df, latest_period_code) {
+  time_vars <- variables_df$code[variables_df$role %in% "time"]
+  if (length(time_vars) == 0 || is.null(latest_period_code) || length(query) == 0) return(FALSE)
+  exact <- match(tolower(names(query)), tolower(variables_df$code))
+  by_label <- match(tolower(names(query)), tolower(variables_df$label))
+  by_label[by_label %in% exact] <- NA
+  idx <- ifelse(is.na(exact), by_label, exact)
+  hit <- !is.na(idx) & variables_df$code[idx] %in% time_vars
+  any(as.character(unlist(query[hit], use.names = FALSE)) %in% latest_period_code)
 }
 
 # TRUE for the values that are a code or, unless labels are turned off, a label among
@@ -2002,25 +2099,6 @@ pxweb2_get_config <- function(base_url = .pxweb2_default_base_url()) {
 
 .pxweb2_api_log$rows <- list()
 
-.pxweb2_api_log_reset <- function() {
-  .pxweb2_api_log$rows <- list()
-  invisible(NULL)
-}
-
-.pxweb2_api_log_get <- function() {
-  if (length(.pxweb2_api_log$rows) == 0) {
-    return(tibble::tibble(
-      time = as.POSIXct(character()),
-      method = character(),
-      url = character(),
-      status = integer(),
-      attempt = integer(),
-      endpoint_type = character()
-    ))
-  }
-  tibble::as_tibble(do.call(rbind, lapply(.pxweb2_api_log$rows, as.data.frame)))
-}
-
 .pxweb2_api_endpoint_type <- function(url) {
   url_chr <- as.character(url)
   
@@ -2120,122 +2198,87 @@ pxweb2_get_config <- function(base_url = .pxweb2_default_base_url()) {
 
 
 .pxweb2_make_chunks <- function(variables_df, query, valid_values_list,
-                                      max_cells = 150000, exclude = character()) {
+                                max_cells = 150000) {
   total_cells <- .pxweb2_count_cells(variables_df, query)
-  
   if (total_cells <= max_cells) {
     return(list(query))
   }
-  
-  split_var <- .pxweb2_choose_split_variable(variables_df, query, exclude = exclude)
 
-  if (is.null(split_var)) {
-    sizes <- sort(.pxweb2_selection_sizes(variables_df, query), decreasing = TRUE)
-    stop(
-      "Too many cells selected: ", format(total_cells, big.mark = " "),
-      " cells remain per request even after splitting on every variable (max_cells = ",
-      format(max_cells, big.mark = " "), "). Restrict the query further ",
-      "(current number of selected values):\n",
-      paste0("  ", names(sizes), ": ", format(sizes, big.mark = " "), collapse = "\n"),
-      call. = FALSE
-    )
-  }
-  
-  selected_vals <- .pxweb2_get_valuecodes(query, split_var)
-  
-  if (is.null(selected_vals) || length(selected_vals) == 0 ||
-      (length(selected_vals) == 1 && identical(selected_vals, "*"))) {
-    
-    ok_tbl <- valid_values_list[[split_var]]
-
-    if (is.null(ok_tbl)) {
-      stop("Cannot split the request on '", split_var, "': its valid values are unknown.",
-           call. = FALSE)
-    }
-    
-    if ("type" %in% names(ok_tbl)) {
-      ok_tbl <- ok_tbl |>
-        dplyr::filter(type == "Variable")
-    }
-    
-    all_vals <- ok_tbl |>
-      dplyr::pull(code)
-    
-  } else {
-
-    all_vals <- selected_vals
-  }
-
-  # If even a single value of split_var leaves the request too large, split
-  # on split_var value by value and split each part further on the next
-  # variable.
-  min_possible_cost <- .pxweb2_count_cells(
-    variables_df,
-    .pxweb2_set_valuecodes_in_query(query, split_var, all_vals[1])
+  # Split order as in pxweb2r (Peter Möller): the variables in split order are
+  # split into groups of values that each bring a request under max_cells, with
+  # the variables already found too large reduced to one value. If one value of
+  # a variable is not enough (the other dimensions are too big on their own),
+  # the variable is skipped for now and the next one is used; the skipped ones
+  # are split in the recursive call, once the new split has made them fit.
+  skipped <- character()
+  split_order <- .pxweb2_split_order(variables_df)
+  splittable <- stats::setNames(
+    lapply(split_order, function(v) .pxweb2_splittable_values(query, v, valid_values_list)),
+    split_order
   )
 
-  if (min_possible_cost > max_cells) {
-    chunks <- lapply(all_vals, function(v) {
+  for (split_var in split_order) {
+    all_vals <- splittable[[split_var]]
+    if (length(all_vals) < 2) next
+
+    q_min <- .pxweb2_set_valuecodes_in_query(query, split_var, all_vals[1])
+    for (v in skipped) {
+      q_min <- .pxweb2_set_valuecodes_in_query(q_min, v, splittable[[v]][1])
+    }
+    cost_one <- .pxweb2_count_cells(variables_df, q_min)
+
+    if (cost_one > max_cells) {
+      skipped <- c(skipped, split_var)
+      next
+    }
+
+    # every value costs the same, so equal groups are as full as possible
+    per_chunk <- max(1, floor(max_cells / cost_one))
+    groups <- split(all_vals, ceiling(seq_along(all_vals) / per_chunk))
+
+    chunks <- lapply(groups, function(g) {
       .pxweb2_make_chunks(
         variables_df,
-        .pxweb2_set_valuecodes_in_query(query, split_var, v),
+        .pxweb2_set_valuecodes_in_query(query, split_var, g),
         valid_values_list = valid_values_list,
-        max_cells = max_cells,
-        exclude = c(exclude, split_var)
+        max_cells = max_cells
       )
     })
-    return(purrr::flatten(chunks))
+    return(unlist(chunks, recursive = FALSE, use.names = FALSE))
   }
 
-  # greedy packing (purrr::accumulate): fill as close to max_cells as possible
-  state <- purrr::accumulate(
-    all_vals,
-    .init = list(
-      cur_vals = character(),
-      cur_cells = 0L,
-      chunks = list()
-    ),
-    .f = function(st, v) {
-      # the cost of adding v (incl. other dimensions)
-      cost <- .pxweb2_count_cells(
-        variables_df,
-        .pxweb2_set_valuecodes_in_query(query, split_var, v)
-      )
+  sizes <- sort(.pxweb2_selection_sizes(variables_df, query), decreasing = TRUE)
+  stop(
+    "Too many cells selected: ", format(total_cells, big.mark = " "),
+    " cells remain per request even after splitting on every variable (max_cells = ",
+    format(max_cells, big.mark = " "), "). Restrict the query further ",
+    "(current number of selected values):\n",
+    paste0("  ", names(sizes), ": ", format(sizes, big.mark = " "), collapse = "\n"),
+    call. = FALSE
+  )
+}
 
-      # if v on its own is larger than max_cells (unlikely, but guard for it)
-      if (cost > max_cells) {
-        if (length(st$cur_vals) > 0) {
-          st$chunks <- append(st$chunks, list(st$cur_vals))
-          st$cur_vals <- character()
-          st$cur_cells <- 0L
-        }
-        st$chunks <- append(st$chunks, list(v))
-        return(st)
-      }
-      
-      # if it does not fit in the current chunk: close the chunk and start a new one
-      if (st$cur_cells + cost > max_cells && length(st$cur_vals) > 0) {
-        st$chunks <- append(st$chunks, list(st$cur_vals))
-        st$cur_vals <- v
-        st$cur_cells <- cost
-        return(st)
-      }
+# Values of `var` that a request can be split on: the explicit codes in the
+# query, or all values of the variable for "*". NULL for specials (top/bottom,
+# aggregations), for a variable left out of the query and when the variable's
+# values are not known.
+.pxweb2_splittable_values <- function(query, var, valid_values_list) {
+  selected_vals <- .pxweb2_get_valuecodes(query, var)
 
-      # otherwise add to the current chunk
-      st$cur_vals <- c(st$cur_vals, v)
-      st$cur_cells <- st$cur_cells + cost
-      st
+  if (is.null(selected_vals) || length(selected_vals) == 0) return(NULL)
+
+  if (length(selected_vals) == 1 && identical(selected_vals, "*")) {
+    ok_tbl <- valid_values_list[[var]]
+    if (is.null(ok_tbl) || !"code" %in% names(ok_tbl)) return(NULL)
+    if ("type" %in% names(ok_tbl)) {
+      ok_tbl <- ok_tbl[ok_tbl$type == "Variable", , drop = FALSE]
     }
-  ) 
-  
-  state <- state[[length(state)]]
-  
-  # add the last chunk if there is one
-  if (length(state$cur_vals) > 0) {
-    state$chunks <- append(state$chunks, list(state$cur_vals))
+    return(as.character(ok_tbl$code))
   }
-  
-  purrr::map(state$chunks, ~ .pxweb2_set_valuecodes_in_query(query, split_var, .x))
+
+  if (.pxweb2_is_special_value(selected_vals)) return(NULL)
+
+  as.character(selected_vals)
 }
 
 
@@ -2254,31 +2297,14 @@ pxweb2_get_config <- function(base_url = .pxweb2_default_base_url()) {
 }
 
 
-.pxweb2_choose_split_variable <- function(variables_df, query = list(), exclude = character()) {
-  # choose a variable to split on when a request has more cells than the API allows.
-  # Variables in `exclude` (already split) and variables with only one selected
-  # value are skipped. Returns NULL when nothing is left to split on.
-
-  selected <- .pxweb2_selection_sizes(variables_df, query)
-
-  candidates <- variables_df |>
-    dplyr::mutate(selected = unname(selected[code])) |>
-    dplyr::filter(!code %in% exclude, selected > 1)
-
-  if (nrow(candidates) == 0) {
-    return(NULL)
-  }
-
-  # prioritise geo, then other variables by size; time and contents only as a last resort
-  candidates |>
-    dplyr::mutate(priority = dplyr::case_when(
-      role == "geo" ~ 3,
-      role %in% c("time", "contents") ~ 1,
-      TRUE ~ 2
-    )) |>
-    dplyr::arrange(dplyr::desc(priority), dplyr::desc(size)) |>
-    dplyr::slice(1) |>
-    dplyr::pull(code)
+# All variables in the order they are tried when splitting a request: geo first,
+# then the other variables, largest first; then time, and contents last.
+.pxweb2_split_order <- function(variables_df) {
+  others <- variables_df[!variables_df$role %in% c("time", "contents"), , drop = FALSE]
+  others <- others[order(-(others$role %in% "geo"), -others$size), , drop = FALSE]
+  c(others$code,
+    variables_df$code[variables_df$role %in% "time"],
+    variables_df$code[variables_df$role %in% "contents"])
 }
 
 .pxweb2_list_to_query_list <- function(variables_df,
@@ -2921,7 +2947,8 @@ pxweb2_get_values <- function(
 
     # group by variable code (there can be several entries with the same name, e.g. Region = "agg_X", Region = "agg_Y")
     for (i in seq_along(ia)) {
-      var_codes <- .to_var_code(ia_names[i])
+      # only the variables asked for (`variables`) have an entry in var_mode
+      var_codes <- intersect(.to_var_code(ia_names[i]), names(var_mode))
       if (length(var_codes) == 0) next
       val <- ia[[i]]
 
@@ -3094,6 +3121,12 @@ pxweb2_get_values <- function(
 
 
 
+# A name as it can be written in R code: in backticks unless it is syntactic,
+# e.g. `Reg ion` but Tid
+.pxweb2_r_name <- function(x) {
+  ifelse(make.names(x) == x, x, paste0("`", gsub("`", "\\\\`", x), "`"))
+}
+
 #' Build a query-list template as text for a script
 #'
 #' Builds the text representation of a `query` list from a table's variables, to
@@ -3107,7 +3140,7 @@ pxweb2_get_values <- function(
 #' @param base_url Provider id or base URL, see `pxweb2_base_url()`.
 #' @param lang Language code; `NULL` = the provider's default language.
 #'
-#' @return Called for its side effect (`cat()`). Returns `NULL` invisibly.
+#' @return The text, invisibly. It is also printed with `cat()`.
 #' @noRd
 pxweb2_query_list_template <- function(table_id,
                                          default_value = "*",
@@ -3126,10 +3159,10 @@ pxweb2_query_list_template <- function(table_id,
     if (length(v) == 1 && is.na(v)) return(NA_character_)
     
     if (is.character(v) && length(v) == 1) {
-      paste0(var, ' = "', v, '"')
+      paste0(.pxweb2_r_name(var), ' = "', v, '"')
     } else {
       paste0(
-        var, " = c(",
+        .pxweb2_r_name(var), " = c(",
         paste(sprintf('"%s"', as.character(v)), collapse = ", "),
         ")"
       )
@@ -3137,14 +3170,14 @@ pxweb2_query_list_template <- function(table_id,
   })
   
   vals <- vals[!is.na(vals)]
-  
-  cat(
-    paste0(
-      object_name, " <- list(\n  ",
-      paste(vals, collapse = ",\n  "),
-      "\n)"
-    )
+
+  txt <- paste0(
+    object_name, " <- list(\n  ",
+    paste(vals, collapse = ",\n  "),
+    "\n)"
   )
+  cat(txt, "\n", sep = "")
+  invisible(txt)
 }
 
 #' Build a ready-made pxr_pxweb2_get_data() call as text
@@ -3161,10 +3194,11 @@ pxweb2_query_list_template <- function(table_id,
 #'   `wl-clipboard` plus an active display). If not available, the text is only
 #'   printed.
 #' @param base_url Provider id or base URL, see `pxweb2_base_url()`. Written
-#'   into the generated call together with `lang`.
+#'   into the generated call together with `lang`: a provider id as the id
+#'   (`"scb"`), otherwise as the full URL.
 #' @param lang Language code; `NULL` = the provider's default language.
 #'
-#' @return Called for its side effect (`cat()`). Returns `NULL` invisibly.
+#' @return The text, invisibly. It is also printed with `cat()`.
 #' @noRd
 pxweb2_data_script_template <- function(table_id,
                                           default_value = "*",
@@ -3174,6 +3208,9 @@ pxweb2_data_script_template <- function(table_id,
                                           lang = NULL
 ) {
 
+  provider_id <- if (is.character(base_url) && length(base_url) == 1 && !is.na(base_url)) {
+    .pxr_provider_id(base_url)
+  } else NA_character_
   base_url <- .pxweb2_normalise_base_url(base_url)
   lang <- .pxweb2_resolve_lang(lang, base_url)
   meta <- pxweb2_get_metadata(table_id, base_url = base_url, lang = lang)
@@ -3190,10 +3227,10 @@ pxweb2_data_script_template <- function(table_id,
     if (length(v) == 1 && is.na(v)) return(NA_character_)
     
     if (is.character(v) && length(v) == 1) {
-      paste0(var, ' = "', v, '"')
+      paste0(.pxweb2_r_name(var), ' = "', v, '"')
     } else {
       paste0(
-        var, " = c(",
+        .pxweb2_r_name(var), " = c(",
         paste(sprintf('"%s"', as.character(v)), collapse = ", "),
         ")"
       )
@@ -3210,7 +3247,7 @@ pxweb2_data_script_template <- function(table_id,
     paste(vals, collapse = ",\n\t\t"),
     "\n\t\t),\n",
     '\tlang = "', lang, '",\n',
-    '\tbase_url = "', base_url, '")'
+    '\tbase_url = "', if (is.na(provider_id)) base_url else provider_id, '")'
   )
 
   if (to_clipboard) {
@@ -3221,7 +3258,8 @@ pxweb2_data_script_template <- function(table_id,
     }
   }
 
-  cat(return_txt)
+  cat(return_txt, "\n", sep = "")
+  invisible(return_txt)
 }
 
 
@@ -3403,6 +3441,24 @@ pxweb2_search_tables <- function(query = NULL,
       ))
     }) |>
     purrr::flatten()
+}
+
+# "top(3)" -> list(kind = "top", n = 3L); NULL for anything else
+.pxweb2_top_bottom <- function(vals) {
+  if (length(vals) != 1 || is.na(vals)) return(NULL)
+  m <- regmatches(vals, regexec("^\\s*(top|bottom)\\s*\\(\\s*(\\d+)\\s*\\)\\s*$", vals,
+                                ignore.case = TRUE))[[1]]
+  if (length(m) != 3) return(NULL)
+  list(kind = tolower(m[2]), n = as.integer(m[3]))
+}
+
+# The codes top(n) and bottom(n) mean, the same with every API. PxWeb API v2 is
+# the model: in the time variable top(n) is the n latest periods and bottom(n)
+# the n earliest (time is in ascending order), in other variables top(n) is the
+# first n values in the table's order and bottom(n) the last n.
+.pxweb2_top_bottom_codes <- function(kind, n, codes, is_time) {
+  first <- (kind == "top") != isTRUE(is_time)
+  if (first) utils::head(codes, n) else utils::tail(codes, n)
 }
 
 .pxweb2_is_special_value <- function(vals) {

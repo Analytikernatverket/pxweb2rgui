@@ -1,3 +1,96 @@
+# pxweb2rgui 0.25.0
+
+## Nytt
+
+* `pxr_add_provider()`: lägger till en statistikleverantör med PxWeb API v1 eller v2,
+  till exempel Helsingborgs stads statistikdatabas, så att dess id kan användas i alla
+  funktioner och väljas i gränssnittet. Den fanns tidigare som den interna
+  `pxweb2_add_provider()`. Hjälpsidan och README visar hur leverantören läggs in i
+  `.Rprofile` för att finnas i varje session. `api_url` måste nu börja med `http://`
+  eller `https://`. Adressen till en databas i PxWebs webbgränssnitt, som den visas i
+  webbläsaren (`.../pxweb/sv/<databas>/`), går också bra: den räknas om till
+  API-adressen och ett meddelande visar den.
+
+## Rättat
+
+* `pxr_pxweb2_get_data()`: `top(n)` och `bottom(n)` ger samma värden hos alla
+  leverantörer, så som PxWeb API v2 definierar dem. I tidsvariabeln är det de `n`
+  senaste och tidigaste perioderna, som förut. I andra variabler är `top(n)` de `n`
+  första värdena i tabellens ordning och `bottom(n)` de `n` sista. Tidigare gav
+  `bottom(n)` de första värdena med PxWeb API v1, och hos Danmarks Statistik var
+  `top(n)` och `bottom(n)` omkastade för andra variabler än tid.
+
+## Dokumentation
+
+* `pxr_pxweb2_get_data()`: hjälpsidan har ett nytt avsnitt, "Selecting values", om
+  jokertecken (`*` och `?`), `from()`, `to()`, `range()`, `top(n)`, `bottom(n)`,
+  `"**"` och `NA` i `query`. Texten om `allow_api_wildcards` är rättad: mönstren räknas
+  om till tabellens koder innan anropet i stället för att skickas till API:et, och med
+  `FALSE` slutar också `from()`, `to()` och `range()` att fungera, medan `"*"` ensamt,
+  `top(n)` och `bottom(n)` fungerar som förut.
+* Ny vignette, `vignette("jokertecken", package = "pxweb2rgui")`, om jokertecken,
+  intervall, senaste perioden och vad du ska se upp med, till exempel tabeller där
+  årens koder är löpnummer.
+* README: installationen beskriver både den stabila versionen (grenen `main`) och
+  utvecklingsversionen (grenen `devel`) från Samhallsanalys på GitHub, med vignetterna.
+
+## Internt
+
+* De interna funktionerna `pxweb2_table_needs_update()`, `.pxweb2_api_log_get()` och
+  `.pxweb2_api_log_reset()` är borttagna. Ingenting i paketet anropade dem;
+  `pxr_table_needs_update()` gör det `pxweb2_table_needs_update()` gjorde.
+
+# pxweb2rgui 0.24.0
+
+## Nytt
+
+Funktionaliteten i Peter Möllers pxweb2r (version 0.0.0.9000, commit `33d7089`) finns nu
+som exporterade `pxr_`-funktioner. De fungerar hos alla leverantörer där API:et har det
+som behövs.
+
+* `pxr_get_metadata()` och `pxr_get_variables()`: en tabells metadata och en tabell över
+  dess variabler med roll, antal värden och om de kan utelämnas.
+* `pxr_table_exists()`, `pxr_table_updated()` och `pxr_table_needs_update()`: om tabeller
+  finns, när de senast uppdaterades och om de uppdaterats efter en viss tidpunkt. De tar
+  flera tabell-id. `reference_datetime` kan vara text, `Date` eller `POSIXct`.
+* `pxr_list_codelists()` och `pxr_get_codelist()`: en tabells kodlistor och en kodlista
+  efter id, till exempel `"vs_RegionKommun07"` (bara PxWeb API v2).
+* `pxr_get_values()`: variablernas värden som en tibble per variabel, med aggregeringarna.
+* `pxr_url_to_query()`: tabell och fråga ur en GET-länk från PxWeb API v2, till exempel
+  SCB:s "Spara -> API-uttag -> GET".
+* `pxr_query_list_template()` och `pxr_data_script_template()`: en frågemall och ett
+  färdigt anrop till `pxr_pxweb2_get_data()` som text. En leverantör skrivs med sitt id,
+  till exempel `base_url = "scb"`, i stället för hela adressen.
+* `pxr_pxweb2_get_data()`: nytt argument `latest_period_across` för `"9999"` med flera
+  tabeller. `"table"` (förval) är som tidigare varje tabells egen senaste period, `"any"`
+  den senaste perioden i någon tabell (en tabell som varken har den eller någon annan
+  av de begärda perioderna hämtas inte) och `"common"` den senaste period som alla
+  tabellerna har. Med flera tabeller räknas bara de vars tidsvariabel ges `"9999"`, och frågan
+  måste vara en namngiven lista.
+* `pxr_get_all_tabs()` och `pxr_search_tabs()`: nytt argument `include_discontinued`. Med
+  `TRUE` kommer även avslutade tabeller med, och kolumnen `discontinued` läggs till.
+  Förvalet `FALSE` ger samma lista som tidigare.
+
+## Ändrat
+
+* Stora hämtningar delas upp som i pxweb2r. En variabel som är för stor även med ett
+  enda värde delas efter de andra variablerna i stället för först, och värdena delas i
+  lika stora grupper. Det ger lika många eller färre anrop, till exempel 3 i stället för 4
+  för 2 regioner, 400 perioder och 400 innehåll, och uppdelningen räknas ut snabbare.
+  Specialvärden som `top(10)` delas inte. Resultatet är detsamma.
+
+## Rättat
+
+* `pxr_url_to_query()` (och den inbyggda tolkningen av GET-länkar): `top(5,2)` och
+  `range(2000,2010)` delas inte längre vid kommatecknet, och `valueCodes[...]` läses
+  oavsett skiftläge.
+* `pxr_get_labels()`, `pxr_get_all_codes()` och de andra funktionerna i samma familj tar
+  nu leverantörens fullständiga namn, som de andra `pxr_`-funktionerna.
+* `pxr_get_values()` med `var` och en namngiven `include_aggregations` gav fel om en
+  variabel i `include_aggregations` inte fanns i `var`. Den ignoreras nu.
+* Frågemallarna skriver variabelnamn som inte är giltiga R-namn inom backticks.
+* Exemplet med Västra Götalandsregionens databas använde en tabell som inte längre finns.
+
 # pxweb2rgui 0.23.2
 
 ## Rättat

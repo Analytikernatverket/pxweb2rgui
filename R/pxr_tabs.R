@@ -8,12 +8,18 @@
     stop("provider must be one provider id, provider name or URL", call. = FALSE)
   }
   provider <- trimws(provider)
-  if (!grepl("^https?://", provider)) {
-    prov <- pxweb2_providers()
-    hit <- match(tolower(provider), tolower(prov$name))
-    if (!is.na(hit)) provider <- prov$id[hit]
-  }
-  pxweb2_base_url(provider)
+  id <- .pxr_provider_id(provider)
+  pxweb2_base_url(if (is.na(id)) provider else id)
+}
+
+# provider id ("scb"), name (case-insensitive) or the old id "msb" -> the
+# provider's id; NA for a URL or an unknown provider
+.pxr_provider_id <- function(provider) {
+  provider <- tolower(trimws(provider))
+  if (grepl("^https?://", provider)) return(NA_character_)
+  prov <- pxweb2_providers()
+  hit <- match(provider, c(tolower(prov$id), tolower(prov$name), "msb"))
+  c(prov$id, prov$id, "mcf")[hit]
 }
 
 # "2026-05-12" -> Date; NULL stays NULL
@@ -30,10 +36,16 @@
   d
 }
 
-.pxr_tabs <- function(provider, updated_since, lang) {
+.pxr_tabs <- function(provider, updated_since, lang, include_discontinued = FALSE) {
+  if (!is.logical(include_discontinued) || length(include_discontinued) != 1 ||
+      is.na(include_discontinued)) {
+    stop("include_discontinued must be TRUE or FALSE", call. = FALSE)
+  }
   base_url <- .pxr_tables_url(provider)
   since <- .pxr_since_date(updated_since)
   args <- list(base_url = base_url, lang = lang)
+  # without the argument the APIs leave discontinued tables out
+  if (include_discontinued) args$includeDiscontinued <- TRUE
   # let the API do a first selection; the exact date is checked below
   if (!is.null(since)) {
     args$pastDays <- max(1, as.integer(Sys.Date() - since) + 1)
@@ -47,6 +59,13 @@
                     tab_name = col("label"),
                     updated = as.Date(substr(col("updated"), 1, 10)),
                     stringsAsFactors = FALSE)
+  if (include_discontinued) {
+    disc <- as.logical(col("discontinued"))
+    # API v2 and Statistics Denmark leave the field out for tables that are not
+    # discontinued; API v1 does not say at all
+    if (!.pxweb1_is_url(base_url)) disc[is.na(disc)] <- FALSE
+    out$discontinued <- disc
+  }
   if (!is.null(since)) out <- out[!is.na(out$updated) & out$updated >= since, , drop = FALSE]
   rownames(out) <- NULL
   out
@@ -93,15 +112,22 @@
 #'   default) keeps all tables.
 #' @param lang Language code; `NULL` = `getOption("pxweb2r.lang")` or the
 #'   provider's default language.
+#' @param include_discontinued If `TRUE`, discontinued tables (tables that are
+#'   no longer updated) are listed too, and the result gets the column
+#'   `discontinued`. `FALSE` (the default) leaves them out. PxWeb API v1 does not
+#'   say which tables are discontinued, so there every table is listed either way
+#'   and `discontinued` is `NA`.
 #'
 #' @return A data frame with the columns `tabellid` (table id), `tab_name`
 #'   (table name) and `updated` (the date the table was last updated, class
-#'   `Date`), one row per table.
+#'   `Date`), one row per table, and `discontinued` (`TRUE` or `FALSE`) if
+#'   `include_discontinued = TRUE`.
 #' @seealso [pxr_search_tabs()]
 #' @export
 #' @example inst/examples/pxr_get_all_tabs.R
-pxr_get_all_tabs <- function(provider = "scb", updated_since = NULL, lang = NULL) {
-  .pxr_tabs(provider, updated_since, lang)
+pxr_get_all_tabs <- function(provider = "scb", updated_since = NULL, lang = NULL,
+                             include_discontinued = FALSE) {
+  .pxr_tabs(provider, updated_since, lang, include_discontinued)
 }
 
 #' Search tables by name
@@ -117,16 +143,18 @@ pxr_get_all_tabs <- function(provider = "scb", updated_since = NULL, lang = NULL
 #'   contains at least one of them. Obligatorisk.
 #'
 #' @return A data frame with the columns `tabellid`, `tab_name` and `updated`,
-#'   as [pxr_get_all_tabs()]. Empty if no table matches.
+#'   and `discontinued` if `include_discontinued = TRUE`, as [pxr_get_all_tabs()].
+#'   Empty if no table matches.
 #' @seealso [pxr_get_all_tabs()]
 #' @export
 #' @example inst/examples/pxr_search_tabs.R
-pxr_search_tabs <- function(provider = "scb", updated_since = NULL, lang = NULL, search_str) {
+pxr_search_tabs <- function(provider = "scb", updated_since = NULL, lang = NULL, search_str,
+                            include_discontinued = FALSE) {
   if (missing(search_str) || is.null(search_str) || length(search_str) == 0 ||
       anyNA(search_str) || !is.character(search_str)) {
     stop("search_str must be a character vector with at least one text", call. = FALSE)
   }
-  out <- .pxr_tabs(provider, updated_since, lang)
+  out <- .pxr_tabs(provider, updated_since, lang, include_discontinued)
   keep <- .pxr_filter(ifelse(is.na(out$tab_name), "", out$tab_name), contains = search_str)
   out <- out[keep, , drop = FALSE]
   rownames(out) <- NULL

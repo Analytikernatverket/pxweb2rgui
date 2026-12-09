@@ -1,0 +1,278 @@
+---
+title: "Jokertecken och andra urval i pxr_pxweb2_get_data()"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Jokertecken och andra urval i pxr_pxweb2_get_data()}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
+```
+
+I `query` i `pxr_pxweb2_get_data()` anger du vilka värden som ska hämtas för
+varje variabel. I stället för att räkna upp koderna en och en kan du skriva ett
+mönster med jokertecken, till exempel `Region = "14??"` för alla kommuner i
+Västra Götaland. Den här vignetten visar hur mönstren fungerar, vad du ska se upp
+med och vilka andra sätt det finns att välja många värden på en gång.
+
+Exemplen hämtar data från SCB och Jordbruksverket och kräver internet. Därför körs
+de inte när vignetten byggs. Antalet rader i kommentarerna är vad anropen gav i
+december 2026, och tabellerna kan ha fått nya år sedan dess.
+
+```{r}
+library(pxweb2rgui)
+```
+
+## Titta på koderna först
+
+Jokertecknen jämförs med variabelns **koder**, inte med etiketterna. Börja därför
+med att se vilka koder variabeln har. I SCB:s tabell TAB638 (folkmängd efter
+region, civilstånd, ålder och kön) är riket `"00"`, länen har två siffror och
+kommunerna fyra:
+
+```{r}
+koder <- pxr_get_all_codes("scb", "TAB638")
+head(koder$Region)
+#> [1] "00"   "01"   "0114" "0115" "0117" "0120"
+```
+
+I exemplen nedan används samma fråga, där bara `Region` och `Tid` ändras. `NA`
+utelämnar en variabel, så att värdena gäller alla civilstånd, åldrar och båda könen:
+
+```{r}
+folkmangd <- function(region, tid = "9999") {
+  pxr_pxweb2_get_data("TAB638", query = list(
+    Region = region, Civilstand = NA, Alder = NA, Kon = NA,
+    ContentsCode = "BE0101N1", Tid = tid),
+    code_variables = "Region")
+}
+```
+
+## `?`: exakt ett tecken
+
+`?` står för ett valfritt tecken. Mönstret måste stämma med hela koden, så antalet
+`?` avgör hur långa koderna är:
+
+```{r}
+folkmangd("14??")   # kommunerna i Västra Götaland, 49 rader
+folkmangd("????")   # alla kommuner, 290 rader
+folkmangd("??")     # riket och de 21 länen, 22 rader
+folkmangd("1?80")   # 1080, 1280, 1380, 1480 ... de största städerna
+```
+
+## `*`: hur många tecken som helst
+
+`*` står för noll eller flera tecken. `"14*"` ger därför också länet `"14"`, och
+inte bara kommunerna:
+
+```{r}
+folkmangd("14*")    # Västra Götalands län och dess kommuner, 50 rader
+```
+
+`"*"` ensamt betyder alla värden i variabeln, här alla 312 regioner. Det är också
+vad en variabel får som inte nämns i `query` alls.
+
+```{r}
+folkmangd("*")
+```
+
+## Mönster i andra variabler
+
+Jokertecken fungerar i alla variabler, också i tid och ålder:
+
+```{r}
+folkmangd("1480", tid = "202*")   # Göteborg 2020–2024
+folkmangd("1480", tid = "19?0")   # Göteborg 1970, 1980 och 1990
+
+# Åldrarna 10–19 år och 10, 20, ... 90 år i Göteborg det senaste året
+pxr_pxweb2_get_data("TAB638", query = list(
+  Region = "1480", Civilstand = NA, Alder = "1?", Kon = NA,
+  ContentsCode = "BE0101N1", Tid = "9999"))
+pxr_pxweb2_get_data("TAB638", query = list(
+  Region = "1480", Civilstand = NA, Alder = "?0", Kon = NA,
+  ContentsCode = "BE0101N1", Tid = "9999"))
+```
+
+`"?0"` ger inte `"0"`, eftersom den koden bara har ett tecken, och inte `"100+"`.
+
+## Blanda mönster och koder
+
+Ett mönster kan stå i samma vektor som vanliga koder. Värden som förekommer flera
+gånger hämtas en gång:
+
+```{r}
+folkmangd(c("14??", "0180"))   # Västra Götalands kommuner och Stockholm, 50 rader
+```
+
+## Mönster och etiketter
+
+Ett mönster jämförs bara med koderna. `"Göte*"` hittar inte Göteborg, utan ger ett
+fel om ogiltiga värden:
+
+```{r}
+folkmangd("Göte*")
+#> Error: Invalid values in the query for the variable 'Region': Göte*. ...
+```
+
+Vill du välja på etiketter finns det två sätt. `pxr_get_labels()` filtrerar
+etiketterna och ger koderna med `to_codes = TRUE`, och `from()`, `to()` och
+`range()` tar etiketter direkt (se nästa avsnitt):
+
+```{r}
+goteborg <- pxr_get_labels("scb", "TAB638", "Region", starts_with = "Göte",
+                           to_codes = TRUE)
+goteborg
+#> [1] "1471" "1480"    (Götene och Göteborg)
+folkmangd(goteborg)
+```
+
+Med `pxr_get_codes()` och `pxr_get_labels()` kan du också filtrera med
+`starts_with`, `ends_with`, `contains`, `not_contains` och `n_chars`. Det är ett
+alternativ till jokertecken när du vill se koderna innan du hämtar data:
+
+```{r}
+pxr_get_codes("scb", "TAB638", "Region", starts_with = "14", n_chars = 4)
+#> samma 49 kommuner som "14??"
+```
+
+## När koderna inte är det du tror
+
+Hos en del leverantörer är koderna löpnummer och etiketterna det du ser på
+webbplatsen. Hos Jordbruksverket har tabellen över mjölkproduktion koderna `0`–`30`
+för åren 1995–2025:
+
+```{r}
+tab <- "Animalieproduktion/Mejeriproduktion/JO0604A1.px"
+tail(pxr_get_codes("sjv", tab, "År"), 3)
+#> [1] "28" "29" "30"
+tail(pxr_get_labels("sjv", tab, "År"), 3)
+#> [1] "2023" "2024" "2025"
+```
+
+Där ger `"202?"` ett fel, eftersom ingen kod börjar med 202. Ännu lömskare är `"2?"`,
+som ger koderna 20–29, alltså åren 2015–2024. Använd `from()`, `to()` eller `range()`
+med etiketter i stället, eller ett enskilt år, som också tas som etikett:
+
+```{r}
+mjolk <- function(ar) {
+  pxr_pxweb2_get_data(tab, base_url = "sjv", query = list(
+    Variabel = "Kvantitet invägd mjölk, 1 000 ton", `År` = ar))
+}
+mjolk("202?")               # fel: ingen kod passar
+mjolk("2?")                 # 2015–2024, inte 2020-talet
+mjolk("from(2020)")         # 2020–2025
+mjolk("range(2020, 2022)")  # 2020–2022
+mjolk("2024")               # 2024
+```
+
+## Intervall: `from()`, `to()` och `range()`
+
+`from(x)` ger värdena från och med `x`, `to(x)` till och med `x` och `range(x, y)`
+mellan `x` och `y`. `x` och `y` kan vara koder eller etiketter, och ordningen är
+tabellens:
+
+```{r}
+folkmangd("range(Göteborg, Mölndal)")   # 1480 och 1481
+folkmangd("from(2480)")                 # Umeå och allt efter i tabellen
+folkmangd("1480", tid = "from(2020)")   # Göteborg från 2020
+```
+
+Tabellens ordning är inte alltid den du väntar dig. I TAB638 kommer varje län före
+sina kommuner, så `to(1407)` ger riket, Stockholms län och dess kommuner, Uppsala
+län och dess kommuner och så vidare fram till Öckerö: 150 regioner.
+
+## De första och sista: `"9999"`, `top()` och `bottom()`
+
+`"9999"` i tidsvariabeln betyder den senaste perioden. `top(n)` ger de `n` senaste
+perioderna och `bottom(n)` de `n` tidigaste:
+
+```{r}
+folkmangd("1480", tid = "9999")        # 2024
+folkmangd("1480", tid = "top(3)")      # 2022–2024
+folkmangd("1480", tid = "bottom(2)")   # 1968 och 1969
+```
+
+I andra variabler ger `top(n)` de `n` första värdena i tabellens ordning och
+`bottom(n)` de `n` sista:
+
+```{r}
+folkmangd("top(2)", tid = "2024")      # riket och Stockholms län
+folkmangd("bottom(2)", tid = "2024")   # Haparanda och Kiruna, de två sista
+```
+
+Det är så PxWeb API v2 definierar dem, och paketet ger samma värden med API v1 och
+hos Danmarks Statistik.
+
+Vilken variabel som är tid avgör tabellens metadata. En tabell som inte anger
+någon tidsvariabel behandlar åren som vilken variabel som helst: där ger `top(2)`
+de två första åren, och `"9999"` är en vanlig kod som tabellen inte har. Välj då
+åren med `from()` eller med koderna.
+
+## När ett mönster inte träffar något
+
+Ett mönster som inte stämmer med någon kod räknas som ett ogiltigt värde.
+`on_all_values_invalid` avgör vad som händer:
+
+```{r}
+folkmangd("99*")
+#> Error: Invalid values in the query for the variable 'Region': 99*. ...
+
+# Alla värden i stället, med ett meddelande
+pxr_pxweb2_get_data("TAB638", query = list(
+  Region = "99*", Civilstand = NA, Alder = NA, Kon = NA,
+  ContentsCode = "BE0101N1", Tid = "9999"),
+  on_all_values_invalid = "*")
+
+# "null" tar bort variabeln ur anropet
+```
+
+Står mönstret tillsammans med koder som finns, tas bara mönstret bort och ett
+meddelande säger det.
+
+## Flera tabeller
+
+Med flera tabeller jämförs mönstret med varje tabells egna koder. Här har TAB5557
+år 2025 och TAB638 åren till och med 2024, så `"202?"` ger 2025 från den ena och
+2020–2024 från den andra:
+
+```{r}
+pxr_pxweb2_get_data(
+  c("TAB5557", "TAB638"),
+  query = list(Region = "14??", Civilstand = "OG", Alder = "20", Kon = NA,
+               ContentsCode = c("000007ME", "BE0101N1"), Tid = "202?"),
+  code_variables = "Region")
+#> 294 rader: 49 kommuner för vart och ett av åren 2020–2025
+```
+
+## Hur det fungerar
+
+Paketet räknar om mönster och `from()`, `to()` och `range()` till tabellens koder
+innan anropet skickas. Därför
+
+* fungerar de hos alla leverantörer, både med PxWeb API v1 och v2 och hos Danmarks
+  Statistik, som har ett eget API
+* delas ett stort uttag upp i flera anrop precis som en vanlig lista med koder
+* kan du se vilka koder ett mönster ger med `pxr_get_codes()` innan du hämtar.
+
+Med `allow_api_wildcards = FALSE` stängs omräkningen av. Då blir `"14*"` och
+`"from(2480)"` vanliga värden, som tabellen inte har. `"*"` ensamt, `top(n)` och
+`bottom(n)` fungerar ändå. Det är bara användbart om en tabell har koder som
+innehåller `*` eller `?`.
+
+## Sammanfattning
+
+| Värde | Betyder | Exempel |
+|---|---|---|
+| `"*"` | Alla värden | `Region = "*"` |
+| `?` i en kod | Exakt ett tecken | `Region = "14??"`: kommunerna i Västra Götaland |
+| `*` i en kod | Noll eller flera tecken | `Tid = "202*"`: 2020-talet |
+| `from(x)`, `to(x)`, `range(x, y)` | Intervall i tabellens ordning, kod eller etikett | `Tid = "from(2020)"` |
+| `"9999"` | Senaste perioden | `Tid = "9999"` |
+| `top(n)`, `bottom(n)` | De `n` senaste eller tidigaste perioderna; i andra variabler de `n` första eller sista värdena | `Tid = "top(3)"` |
+| `"**"` | Alla värden och alla aggregeringar (bara API v2) | `Region = "**"` |
+| `NA` | Variabeln utelämnas | `Kon = NA` |
+
+Mer om varje värde finns på hjälpsidan, `?pxr_pxweb2_get_data`, under
+"Selecting values".
