@@ -1,3 +1,20 @@
+# pxweb2rgui (utvecklingsversion)
+
+## Nytt
+
+* Nya inbyggda leverantörer med PxWeb API v1, alla bara på svenska:
+  `"kulturanalys"` (Myndigheten för kulturanalys), `"lansstyrelsen"` (Länsstyrelsernas
+  gemensamma databas om miljötillståndet i skogslandskapet) och kommunerna Helsingborg
+  (`"helsingborg"`), Norrköping (nio databaser, `"norrkoping_arbetsmarknad"` med flera) och Örebro
+  (`"orebro"`). Alla tabeller hos dem gick att hämta vid kontrollen 2026-12-09. Uppsala,
+  Karlstad, Linköping och Göteborg finns inte med, eftersom anropen inte fungerade; README
+  förklarar varför.
+
+## Dokumentation
+
+* Exemplen för `pxr_add_provider()` lägger till Ålands statistik- och utredningsbyrå
+  (ÅSUB) i stället för Helsingborg, som nu är inbyggd.
+
 # pxweb2rgui 0.25.0
 
 ## Nytt

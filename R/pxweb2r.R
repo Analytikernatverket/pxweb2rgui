@@ -150,6 +150,16 @@
 #'   * `"skogsstyrelsen"`, `"skogsstyrelsen_d"`: the two databases of the Swedish
 #'     Forest Agency (API v1)
 #'   * `"slu_skog"`: Swedish National Forest Inventory, SLU (API v1)
+#'   * `"kulturanalys"`: Swedish Agency for Cultural Policy Analysis (API v1,
+#'     Swedish only)
+#'   * `"lansstyrelsen"`: the County Administrative Boards' joint database on
+#'     the environment of the forest landscape (API v1, Swedish only)
+#'   * Swedish municipalities, one id per database (API v1, Swedish only):
+#'     `"helsingborg"`,
+#'     `"orebro"`, and the databases of Norrkoping: `"norrkoping_arbetsmarknad"`,
+#'     `"norrkoping_befolkning"`, `"norrkoping_bilinnehav"`, `"norrkoping_boende"`,
+#'     `"norrkoping_flyttningar"`, `"norrkoping_folkhalsa"`,
+#'     `"norrkoping_inkomster"`, `"norrkoping_skola"`, `"norrkoping_utbildning"`
 #' @param on_all_values_invalid What happens when every supplied value for a
 #'   variable is invalid: `"stop"`, `"*"` or `"null"`. With several tables, this
 #'   only applies when no table can be called, except `"*"`, which gives a table

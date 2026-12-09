@@ -112,16 +112,35 @@ bokstäver.
 | `"skogsstyrelsen"` | Skogsstyrelsen, Sverige | v1 |
 | `"skogsstyrelsen_d"` | Skogsstyrelsen: statistikdatabas D (bland annat utrikeshandel), Sverige | v1 |
 | `"slu_skog"` | SLU Riksskogstaxeringen, Sverige | v1 |
+| `"kulturanalys"` | Myndigheten för kulturanalys, Sverige | v1 |
+| `"lansstyrelsen"` | Länsstyrelserna: Miljötillståndet i skogslandskapet, Sverige | v1 |
+| `"helsingborg"` | Helsingborgs stad | v1 |
+| `"norrkoping_arbetsmarknad"` med flera | Norrköpings kommun, nio databaser (se nedan) | v1 |
+| `"orebro"` | Örebro kommun | v1 |
 
 Västra Götalandsregionens server har fem databaser, och varje databas är en egen
 leverantör. Flera tabeller i samma anrop måste därför ligga i samma databas. Samma sak
-gäller Skogsstyrelsens två databaser.
+gäller Skogsstyrelsens två databaser och Norrköpings nio:
+`"norrkoping_arbetsmarknad"`, `"norrkoping_befolkning"`, `"norrkoping_bilinnehav"`,
+`"norrkoping_boende"`, `"norrkoping_flyttningar"`, `"norrkoping_folkhalsa"`,
+`"norrkoping_inkomster"`, `"norrkoping_skola"` och `"norrkoping_utbildning"`.
+
+Kommunerna, Kulturanalys och Länsstyrelserna finns bara på svenska. Av kommunerna
+finns bara de med där alla databaser gick att läsa och alla tabeller att hämta
+(kontrollerat 2026-12-09). Norrköpings server spärrar en stund om många anrop görs
+tätt, till exempel när flera databaser läses direkt efter varandra; vänta då en stund
+och försök igen. Uppsala, Karlstad, Linköping och Göteborg har PxWeb men finns inte
+med: Uppsalas API svarar inte, och hos Karlstad, Linköping och Göteborg listar
+webbplatsens söktjänst tabeller som inte längre finns (i Göteborg svarar dessutom en av
+tre databaser inte). De går ändå att lägga till med `pxr_add_provider()` för den som
+vill prova.
 
 Myndigheten för civilt försvar hette tidigare MSB. Det gamla namnet `"msb"` fungerar
 också i funktionerna, men gränssnittets lista visar bara `"mcf"`.
 
-Socialstyrelsen och Medlingsinstitutet stöds inte. Socialstyrelsen har ett eget API som
-inte är PxWeb, och för Medlingsinstitutet hittades inget API.
+Socialstyrelsen, Medlingsinstitutet och den nordiska hälso- och välfärdsstatistiken på
+pxweb.nhwstat.org stöds inte. Socialstyrelsen har ett eget API som inte är PxWeb, för
+Medlingsinstitutet hittades inget API, och nhwstat har PxWeb men API:t svarar inte.
 
 Gränssnittet visar namnet för den valda leverantören under fliken "1. Hitta tabell".
 
@@ -136,18 +155,19 @@ PxWebs webbgränssnitt, som du kopierar från webbläsaren, går också bra:
 den. Ett id som redan finns ersätts, också ett inbyggt.
 
 ```r
+# Ålands statistik- och utredningsbyrå (ÅSUB)
 pxr_add_provider(
-  "helsingborg",
-  "https://statistik.helsingborg.se/PxWeb/api/v1/sv/Helsingborgs stads statistikdatabas/",
-  name = "Helsingborgs stad"
+  "asub",
+  "https://pxweb.asub.ax/PXWeb/api/v1/sv/Statistik/",
+  name = "Ålands statistik- och utredningsbyrå"
 )
 # eller med adressen från webbläsaren
 pxr_add_provider(
-  "helsingborg",
-  "https://statistik.helsingborg.se/PxWeb/pxweb/sv/Helsingborgs%20stads%20statistikdatabas/",
-  name = "Helsingborgs stad"
+  "asub",
+  "https://pxweb.asub.ax/PXWeb/pxweb/sv/Statistik/",
+  name = "Ålands statistik- och utredningsbyrå"
 )
-pxr_search_tabs("helsingborg", search_str = "befolkning")
+pxr_search_tabs("asub", search_str = "befolkning")
 ```
 
 Leverantören finns kvar resten av sessionen. **För att den ska finnas i varje
@@ -158,17 +178,17 @@ nedan och starta om R. Varje rad i data framen är en leverantör, och bara `id`
 
 ```r
 options(pxweb2r.providers = data.frame(
-  id = "helsingborg",
-  name = "Helsingborgs stad",
-  api_url = "https://statistik.helsingborg.se/PxWeb/api/v1/sv/Helsingborgs stads statistikdatabas/",
+  id = "asub",
+  name = "Ålands statistik- och utredningsbyrå",
+  api_url = "https://pxweb.asub.ax/PXWeb/api/v1/sv/Statistik/",
   default_lang = "sv",
   languages = "sv"
 ))
 ```
 
 Vill du också ha den som förvald leverantör lägger du till
-`options(pxweb2r.base_url = "helsingborg")` för funktionerna och
-`options(pxweb2rgui.provider = "helsingborg")` för gränssnittet. Leverantörer som du
+`options(pxweb2r.base_url = "asub")` för funktionerna och
+`options(pxweb2rgui.provider = "asub")` för gränssnittet. Leverantörer som du
 lägger till med `pxr_add_provider()` senare i en session kommer till utöver dem i
 `.Rprofile`.
 
@@ -229,6 +249,11 @@ pxr_pxweb2_get_data(
 | `"mcf"` | Myndigheten för civilt försvar, tidigare MSB: bränder och räddningstjänst |
 | `"skogsstyrelsen"`, `"skogsstyrelsen_d"` | Skogsstyrelsen, skogsbruk och skogsstatistik |
 | `"slu_skog"` | SLU Riksskogstaxeringen, skogstillstånd och skogsresurser |
+| `"kulturanalys"` | Myndigheten för kulturanalys, kulturarv, museer och offentliga kulturutgifter (bara svenska) |
+| `"lansstyrelsen"` | Länsstyrelserna, miljötillståndet i skogslandskapet (bara svenska) |
+| `"helsingborg"` | Helsingborgs stad (bara svenska) |
+| `"norrkoping_..."` | Norrköpings kommun, nio databaser (bara svenska) |
+| `"orebro"` | Örebro kommun (bara svenska) |
 
 Det här finns inte i API v1, eller fungerar annorlunda:
 
@@ -397,6 +422,23 @@ bara i PxWeb API v2. Övriga interna funktioner, till exempel `pxweb2_search_tab
 nås vid behov med `pxweb2rgui:::`.
 
 ## Versionshistorik
+
+### Utvecklingsversion
+
+#### Nytt
+
+* Nya inbyggda leverantörer med PxWeb API v1, alla bara på svenska:
+  `"kulturanalys"` (Myndigheten för kulturanalys), `"lansstyrelsen"` (Länsstyrelsernas
+  gemensamma databas om miljötillståndet i skogslandskapet) och kommunerna Helsingborg
+  (`"helsingborg"`), Norrköping (nio databaser, `"norrkoping_arbetsmarknad"` med flera) och Örebro
+  (`"orebro"`). Alla tabeller hos dem gick att hämta vid kontrollen 2026-12-09. Uppsala,
+  Karlstad, Linköping och Göteborg finns inte med, eftersom anropen inte fungerade; README
+  förklarar varför.
+
+#### Dokumentation
+
+* Exemplen för `pxr_add_provider()` lägger till Ålands statistik- och utredningsbyrå
+  (ÅSUB) i stället för Helsingborg, som nu är inbyggd.
 
 ### 0.25.0 (2026-12-09)
 

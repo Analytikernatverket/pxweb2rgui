@@ -2,6 +2,39 @@
 
 Det som hittats vid granskning men inte rättats. Datum, var det hittades och status.
 
+## Utvecklingsversionen: nya leverantörer (2026-12-09)
+
+Underlag: skripten och utdata i `H:/R/agent_workspace/pxweb2rgui_0.25.0_kommuner/`.
+
+### Fanns före, inte rättat
+
+- **Tabellistan för API v1 kan vara inaktuell eller ofullständig**
+  (`.pxweb1_search_all_tables()` i R/pxweb1.R). När webbplatsen har söktjänsten
+  `?query=*&filter=*` byggs listan av sökindexet, som inte alltid stämmer med mapparna.
+  Kört 2026-12-09, sökningen jämförd med en genomgång av alla mappar:
+  - Göteborg, databas 1: 10 tabeller bara i indexet (finns inte, ger 404) och 9 bara i
+    mapparna. Karlstad och tre av Linköpings databaser: de första tabellerna i listan
+    finns inte. De kommunerna lades därför inte till.
+  - Norrköping, Inkomster: `INK04.px` saknas i listan men går att hämta med sitt id.
+    Göteborg, databas 2: en tabell saknas på samma sätt.
+  - Helsingborg och Länsstyrelsen: indexet stämmer med mapparna.
+  Möjlig rättning: lista tabellerna ur de mappar som sökningen pekar ut, i stället för
+  ur sökträffarna. Det tar bort tabeller som inte finns och tar med nya tabeller i kända
+  mappar, men kostar ett anrop per mapp. Kräver beslut. Status: öppen.
+- **Ett svar som är en HTML-sida ger ett otydligt fel.** När Norrköpings server spärrar
+  täta anrop svarar den med en HTML-sida, "Request Rejected", och paketet visar
+  `lexical error: invalid char in json text`. Ett meddelande om att servern avvisade
+  anropet vore tydligare. Status: öppen.
+
+### Inte med, avsiktligt
+
+- **Webbplatser med PxWeb vars API inte fungerar:** Uppsala
+  (`statistik.uppsala.se`, 400 på alla API-adresser), Göteborgs tredje databas "3.
+  Utsatta områden enligt polisens definition" (400), nhwstat (`pxweb.nhwstat.org`,
+  400 på alla API-adresser) och Karlstads första server `pxweb.karlstad.se`
+  (SSL-fel). Status: kontrollera igen vid nästa version.
+- **Kulturanalys och Länsstyrelsen har bara svenska.** `/api/v1/en/` ger 400.
+
 ## Från version 0.25.0 (2026-12-09)
 
 ### Fanns före, inte rättat

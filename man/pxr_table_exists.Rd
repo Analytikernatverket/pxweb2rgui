@@ -33,6 +33,16 @@ MSB (API v1)
 \item \code{"skogsstyrelsen"}, \code{"skogsstyrelsen_d"}: the two databases of the Swedish
 Forest Agency (API v1)
 \item \code{"slu_skog"}: Swedish National Forest Inventory, SLU (API v1)
+\item \code{"kulturanalys"}: Swedish Agency for Cultural Policy Analysis (API v1,
+Swedish only)
+\item \code{"lansstyrelsen"}: the County Administrative Boards' joint database on
+the environment of the forest landscape (API v1, Swedish only)
+\item Swedish municipalities, one id per database (API v1, Swedish only):
+\code{"helsingborg"},
+\code{"orebro"}, and the databases of Norrkoping: \code{"norrkoping_arbetsmarknad"},
+\code{"norrkoping_befolkning"}, \code{"norrkoping_bilinnehav"}, \code{"norrkoping_boende"},
+\code{"norrkoping_flyttningar"}, \code{"norrkoping_folkhalsa"},
+\code{"norrkoping_inkomster"}, \code{"norrkoping_skola"}, \code{"norrkoping_utbildning"}
 }}
 
 \item{tab}{One or more table ids, e.g. \code{c("TAB638", "TAB9999999")}. In

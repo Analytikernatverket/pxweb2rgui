@@ -26,8 +26,11 @@
 #'   `"statfin"`, `"fohm"`, `"sjv"`, `"tillvaxtanalys"`, `"konj"`, `"skolverket"`,
 #'   `"vgr_arbetsmarknad"`, `"vgr_demografi"`, `"vgr_folkhalsa"`,
 #'   `"vgr_gransregional"`, `"vgr_personal"`, `"nordicstats"`, `"csn"`,
-#'   `"energimyndigheten"`, `"mcf"`, `"skogsstyrelsen"`, `"skogsstyrelsen_d"` eller
-#'   `"slu_skog"`. Standard är
+#'   `"energimyndigheten"`, `"mcf"`, `"skogsstyrelsen"`, `"skogsstyrelsen_d"`,
+#'   `"slu_skog"`, `"kulturanalys"`, `"lansstyrelsen"` eller en kommuns databas:
+#'   `"helsingborg"`, `"orebro"` och de som börjar med
+#'   `"norrkoping_"` (se
+#'   argumentet `base_url` i [pxr_pxweb2_get_data()]). Standard är
 #'   `getOption("pxweb2rgui.provider", "scb")`.
 #'
 #' @return Den genererade koden (osynligt) om den infogades, annars `NULL`.

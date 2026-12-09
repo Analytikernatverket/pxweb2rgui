@@ -157,3 +157,42 @@ test_that(".pxweb2_resolve_lang returns the API's spelling of the language", {
   expect_equal(pxweb2rgui:::.pxweb2_resolve_lang("EN", "https://x.invalid/api/v2/tables/"), "en")
   expect_error(pxweb2rgui:::.pxweb2_resolve_lang("fi", "https://x.invalid/api/v2/tables/"), "not offered")
 })
+
+test_that("Kulturanalys and the County Administrative Boards are built-in API v1 providers", {
+  pxweb2_clear_cache()
+  on.exit(pxweb2_clear_cache())
+  local_mocked_bindings(
+    .pxweb2_GET = function(url, ...) structure(list(url = url, status_code = 404L), class = "response"),
+    .package = "pxweb2rgui"
+  )
+  ny <- c(
+    kulturanalys = "https://statistik.kulturanalys.se/api/v1/sv/Statistikdatabas/",
+    lansstyrelsen = "https://pxweb.lansstyrelsen.se/api/v1/sv/Miljotillstandet_i_skogslandskapet/"
+  )
+  p <- pxweb2_providers()
+  expect_identical(anyDuplicated(p$id), 0L)
+  for (id in names(ny)) {
+    expect_identical(pxweb2_base_url(id), ny[[id]])
+    expect_identical(p$default_lang[p$id == id], "sv")
+    expect_identical(p$languages[p$id == id], "sv")
+  }
+  # they come before the municipalities in the list
+  expect_lt(match("lansstyrelsen", p$id), match("helsingborg", p$id))
+  expect_true(all(names(ny) %in% pxweb2rgui:::px_provider_choices()))
+})
+
+test_that("Kulturanalys and the County Administrative Boards give data (needs network)", {
+  skip_on_cran()
+  skip_if_offline("pxweb.lansstyrelsen.se")
+  pxweb2_clear_cache()
+  on.exit(pxweb2_clear_cache())
+  for (id in c("kulturanalys", "lansstyrelsen")) {
+    tabs <- suppressMessages(pxr_get_all_tabs(id))
+    expect_gt(nrow(tabs), 0)
+    tab <- tabs$tabellid[1]
+    vars <- pxr_get_variables(id, tab)
+    q <- stats::setNames(as.list(rep("top(1)", nrow(vars))), vars$code)
+    d <- suppressMessages(pxr_pxweb2_get_data(tab, query = q, base_url = id))
+    expect_identical(nrow(d), 1L, info = id)
+  }
+})

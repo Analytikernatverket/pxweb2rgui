@@ -16,7 +16,7 @@
 # Statistics Denmark ("dst") has an API of its own, see dst.R.
 
 .pxweb2_builtin_providers <- function() {
-  data.frame(
+  out <- data.frame(
     id = c("scb", "ssb", "statfin", "fohm", "sjv", "tillvaxtanalys", "konj", "skolverket",
            "vgr_arbetsmarknad", "vgr_demografi", "vgr_folkhalsa", "vgr_gransregional", "vgr_personal",
            "dst", "nordicstats", "csn", "energimyndigheten", "mcf", "skogsstyrelsen", "skogsstyrelsen_d",
@@ -68,6 +68,47 @@
     languages = c("sv,en", "no,en", "fi,sv,en", "sv,en", "sv", "sv", "sv,en", "sv", rep("sv", 5), "da,en", "en",
                   "sv", rep("sv,en", 5)),
     stringsAsFactors = FALSE
+  )
+  # added 2026-12-09; every table could be fetched, in Swedish only
+  out <- rbind(out, data.frame(
+    id = c("kulturanalys", "lansstyrelsen"),
+    name = c("Myndigheten f\u00f6r kulturanalys, Sverige",
+             "L\u00e4nsstyrelserna: Milj\u00f6tillst\u00e5ndet i skogslandskapet, Sverige"),
+    api_url = c("https://statistik.kulturanalys.se/api/v1/sv/Statistikdatabas/",
+                "https://pxweb.lansstyrelsen.se/api/v1/sv/Miljotillstandet_i_skogslandskapet/"),
+    default_lang = "sv", languages = "sv", stringsAsFactors = FALSE
+  ))
+  rbind(out, .pxweb2_municipal_providers())
+}
+
+# Swedish municipalities with PxWeb API v1, one provider per database, all in
+# Swedish only (checked 2026-12-09). Only municipalities whose every database
+# could be read are included. Not included: Uppsala (the API answers 400),
+# Karlstad, Linkoping and Gothenburg (the site's search lists tables that no
+# longer exist, so they cannot be fetched; in Gothenburg one of three databases
+# also answers 400).
+.pxweb2_municipal_providers <- function() {
+  site <- function(prefix, root, dbs) {
+    data.frame(id = names(dbs), name = paste0(prefix, vapply(dbs, `[`, "", 2)),
+               api_url = paste0(root, vapply(dbs, `[`, "", 1), "/"),
+               default_lang = "sv", languages = "sv",
+               stringsAsFactors = FALSE, row.names = NULL)
+  }
+  rbind(
+    site("Helsingborgs stad", "https://statistik.helsingborg.se/PxWeb/api/v1/sv/", list(
+      helsingborg = c("Helsingborgs stads statistikdatabas", ""))),
+    site("Norrk\u00f6pings kommun: ", "https://statistik.norrkoping.se/PXWeb/api/v1/sv/", list(
+      norrkoping_arbetsmarknad = c("Arbetsmarknad", "Arbetsmarknad"),
+      norrkoping_befolkning = c("Befolkning", "Befolkning"),
+      norrkoping_bilinnehav = c("Bilinnehav", "Bilinnehav"),
+      norrkoping_boende = c("Hush\u00e5llens boende och bost\u00e4der", "Hush\u00e5llens boende och bost\u00e4der"),
+      norrkoping_flyttningar = c("Flyttningar", "Flyttningar"),
+      norrkoping_folkhalsa = c("Folkh\u00e4lsa", "Folkh\u00e4lsa"),
+      norrkoping_inkomster = c("Inkomster", "Inkomster"),
+      norrkoping_skola = c("Skolstatistik", "Skolstatistik"),
+      norrkoping_utbildning = c("Utbildningsniv\u00e5", "Utbildningsniv\u00e5"))),
+    site("\u00d6rebro kommun", "https://statistik.orebro.se/api/v1/sv/", list(
+      orebro = c("\u00d6rebro kommuns statistikdatabas", "")))
   )
 }
 
@@ -135,30 +176,30 @@ pxweb2_providers <- function() {
 #'
 #' ```
 #' options(pxweb2r.providers = data.frame(
-#'   id = "helsingborg",
-#'   name = "Helsingborgs stad",
-#'   api_url = "https://statistik.helsingborg.se/PxWeb/api/v1/sv/Helsingborgs stads statistikdatabas/",
+#'   id = "asub",
+#'   name = "ASUB, Aland",
+#'   api_url = "https://pxweb.asub.ax/PXWeb/api/v1/sv/Statistik/",
 #'   default_lang = "sv",
 #'   languages = "sv"
 #' ))
 #' ```
 #'
 #' To also make it the default provider, add
-#' `options(pxweb2r.base_url = "helsingborg")` for the functions and
-#' `options(pxweb2rgui.provider = "helsingborg")` for the interface. Providers
+#' `options(pxweb2r.base_url = "asub")` for the functions and
+#' `options(pxweb2rgui.provider = "asub")` for the interface. Providers
 #' added with `pxr_add_provider()` later in a session are added to the ones in
 #' `.Rprofile`.
 #'
-#' @param id Short name for the provider, e.g. `"helsingborg"`, without `/` or
+#' @param id Short name for the provider, e.g. `"asub"`, without `/` or
 #'   `:`. Obligatorisk.
 #' @param api_url Address of the API. For PxWeb API v2 the API root, e.g.
 #'   `"https://example.org/api/v2/"` (the tables endpoint
 #'   `".../api/v2/tables/"` is accepted too). For API v1 the language and
 #'   database level, e.g.
-#'   `"https://statistik.helsingborg.se/PxWeb/api/v1/sv/Helsingborgs stads statistikdatabas/"`.
+#'   `"https://pxweb.asub.ax/PXWeb/api/v1/sv/Statistik/"`.
 #'   The address of a database in PxWeb's web interface, as shown in the
 #'   browser, is accepted too, e.g.
-#'   `"https://statistik.helsingborg.se/PxWeb/pxweb/sv/Helsingborgs%20stads%20statistikdatabas/"`:
+#'   `"https://pxweb.asub.ax/PXWeb/pxweb/sv/Statistik/"`:
 #'   it is turned into the API v1 address, with a message. Obligatorisk.
 #' @param name Name shown in the interface. Default is `id`.
 #' @param default_lang Language code used when `lang` is not given, e.g.
