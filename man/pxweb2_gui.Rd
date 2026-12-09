@@ -20,8 +20,8 @@ visas appen i Positrons Viewer, om inte
 som skriver koden i det aktiva skriptet i RStudio.}
 
 \item{provider}{Förvald statistikleverantör, \code{"scb"}, \code{"ssb"}, \code{"dst"},
-\code{"statfin"}, \code{"fohm"}, \code{"sjv"}, \code{"tillvaxtanalys"}, \code{"konj"}, \code{"skolverket"},
-\code{"vgr_arbetsmarknad"}, \code{"vgr_demografi"}, \code{"vgr_folkhalsa"},
+\code{"statfin"}, \code{"fohm"}, \code{"sjv"}, \code{"tillvaxtanalys"}, \code{"konj"}, \code{"konj_prognos"},
+\code{"skolverket"}, \code{"vgr_arbetsmarknad"}, \code{"vgr_demografi"}, \code{"vgr_folkhalsa"},
 \code{"vgr_gransregional"}, \code{"vgr_personal"}, \code{"nordicstats"}, \code{"csn"},
 \code{"energimyndigheten"}, \code{"mcf"}, \code{"skogsstyrelsen"}, \code{"skogsstyrelsen_d"},
 \code{"slu_skog"}, \code{"kulturanalys"}, \code{"lansstyrelsen"} eller en kommuns databas:

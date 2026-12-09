@@ -60,6 +60,7 @@ case:
 | `"sjv"` | Swedish Board of Agriculture | v1 |
 | `"tillvaxtanalys"` | Swedish Agency for Growth Policy Analysis | v1 |
 | `"konj"` | National Institute of Economic Research, Sweden | v1 |
+| `"konj_prognos"` | National Institute of Economic Research: latest forecast | v1 |
 | `"skolverket"` | Swedish National Agency for Education | v1 |
 | `"vgr_arbetsmarknad"` | Region Västra Götaland: labour market and business | v1 |
 | `"vgr_demografi"` | Region Västra Götaland: demography | v1 |
@@ -111,9 +112,10 @@ search.
 Every function also works with sites that have PxWeb API v1. The built-in
 providers are `"statfin"` (Statistics Finland), `"fohm"`
 (Public Health Agency of Sweden), `"sjv"` (Swedish Board of Agriculture),
-`"tillvaxtanalys"` (Growth Analysis), `"konj"` (National Institute of Economic
-Research), `"skolverket"` (National Agency for Education) and the five databases
-of Region Västra Götaland, whose names start with `"vgr_"`, and `"nordicstats"`
+`"tillvaxtanalys"` (Growth Analysis), `"konj"` and `"konj_prognos"` (National
+Institute of Economic Research, the latter its latest forecast),
+`"skolverket"` (National Agency for Education) and the five databases of Region
+Västra Götaland, whose names start with `"vgr_"`, and `"nordicstats"`
 (Nordic Statistics from Nordregio, in English only), `"csn"` (Board of Student
 Finance), `"energimyndigheten"` (Energy Agency), `"mcf"` (Civil Defence and Resilience
 Agency, formerly MSB; the old name `"msb"` also works), the two databases
@@ -146,9 +148,11 @@ contents. The first such id in a session reads the table list, see below. Apart
 from that the calls look the same, but some things differ because the API lacks
 them:
 
-- `pxr_get_all_tabs()` and `pxr_search_tabs()`: there is no list of tables. The
-  site's search is used to build it, and where there is none every folder is
-  read. On a large site that can take some minutes the first time in a
+- `pxr_get_all_tabs()` and `pxr_search_tabs()`: there is no list of tables, so
+  every folder is read. The site's search is used only for `"statfin"`,
+  `"fohm"` and `"sjv"`, where it is much faster and matched the folders;
+  elsewhere it can list tables that no longer exist and miss new ones. On a
+  large site reading the folders can take some minutes the first time in a
   session, and a message says so when it starts.
 - `pxr_pxweb2_get_data()`: there are no code lists. `include_aggregations` gives
   a warning and is ignored, and the column `kommun` is empty for DeSO areas, also

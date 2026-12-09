@@ -7,8 +7,10 @@
 #   - the language and database are part of the URL: <prefix>/<lang>/<db>/<path>
 #   - a table id is the table's path below base_url, e.g.
 #     "indikatorer/Indikatorm.px"; see .pxweb1_resolve_id() for ids without folders
-#   - there is no list of tables: folders are read one at a time (or, on sites
-#     that allow it, through the search ?query=*&filter=*)
+#   - there is no list of tables: folders are read one at a time. The search
+#     ?query=*&filter=* is used only where it is known to be right, see
+#     .pxweb1_search_providers(), since its index can list tables that no
+#     longer exist and miss new ones
 #   - metadata is {title, variables}; .pxweb1_metadata() turns it into the same
 #     shape as the json-stat2 metadata of v2
 #   - data is fetched with POST to the table's URL, body {query, response}
@@ -318,10 +320,13 @@
 }
 
 # Reads every folder from base_url downwards, in the API's order. A folder that
-# cannot be read is skipped with a warning, unless it is the first one.
+# cannot be read is skipped with a warning, unless it is the first one. `lasting`
+# holds the folders the site answers 400 or 404 for: listed but broken on the
+# site (e.g. "akay" at Statistics Finland 2026-12-09), so reading again won't help.
 .pxweb1_walk_tables <- function(base_url, lang, timeout_sec = 60) {
   rows <- list()
   failed <- character()
+  lasting <- character()
   stack <- list(list(ids = character(), labels = character()))
   first <- TRUE
 
@@ -339,6 +344,9 @@
                paste0("HTTP ", httr::status_code(resp)), ").", call. = FALSE)
       }
       failed <- c(failed, paste(node$ids, collapse = "/"))
+      if (!inherits(resp, "error") && httr::status_code(resp) %in% c(400L, 404L)) {
+        lasting <- c(lasting, paste(node$ids, collapse = "/"))
+      }
       next
     }
     first <- FALSE
@@ -358,7 +366,7 @@
     stack <- c(subfolders, stack)
   }
 
-  list(rows = rows, failed = failed)
+  list(rows = rows, failed = failed, lasting = lasting)
 }
 
 # Sites with search can list every table at once with ?query=*&filter=*. The
@@ -405,17 +413,38 @@
     }, "")
     .pxweb1_table_row(item, p, folder_labels)
   }, found, folders)
-  list(rows = unname(rows), failed = character())
+  list(rows = unname(rows), failed = character(), lasting = character())
+}
+
+# Statistics Finland, the Public Health Agency and the Board of Agriculture
+# build the table list from the search, since reading every folder there takes
+# long: 4 minutes against 1 second, 135 s against 31 s and 43 s against 7 s.
+# Their search index matched their folders exactly when checked 2026-12-09.
+# Every other site reads its folders, see .pxweb1_all_tables().
+.pxweb1_search_providers <- function() c("statfin", "fohm", "sjv")
+
+.pxweb1_uses_search <- function(base_url, lang) {
+  builtin <- .pxweb2_builtin_providers()
+  urls <- builtin$api_url[builtin$id %in% .pxweb1_search_providers()]
+  tolower(.pxweb1_url(base_url, lang)) %in%
+    tolower(vapply(urls, .pxweb1_url, "", lang = lang, USE.NAMES = FALSE))
 }
 
 # All tables of the site, kept in the session cache: reading the folders of a
-# large site takes minutes. A list with folders missing is not kept.
+# large site takes minutes. A list with folders missing is not kept, unless the
+# site answered 400 or 404 for all of them, since they stay missing. The list
+# comes from the folders, also on most sites with the search ?query=*&filter=*:
+# its index can list tables that no longer exist and miss new ones (seen
+# 2026-12-09 in Gothenburg, Linkoping, Karlstad, Norrkoping, SLU and the Energy
+# Agency). Only the sites in .pxweb1_search_providers() use the search.
 .pxweb1_all_tables <- function(base_url, lang, timeout_sec = 60) {
   key <- paste0("tables:", .pxweb1_url(base_url, lang))
   cached <- .pxweb2_cache_get(key)
   if (!is.null(cached)) return(cached)
 
-  res <- .pxweb1_search_all_tables(base_url, lang, timeout_sec)
+  res <- if (.pxweb1_uses_search(base_url, lang)) {
+    .pxweb1_search_all_tables(base_url, lang, timeout_sec)
+  }
   if (is.null(res)) {
     message("PxWeb API v1 has no list of tables: reading every folder of ", base_url,
             ". This can take a few minutes. The result is kept for this session.")
@@ -427,7 +456,7 @@
     warning(length(res$failed), " folder(s) on ", base_url, " could not be read, so the ",
             "table list is incomplete: ", paste(utils::head(res$failed, 5), collapse = ", "),
             if (length(res$failed) > 5) ", ...", call. = FALSE)
-    return(tables)
+    if (!all(res$failed %in% res$lasting)) return(tables)
   }
   .pxweb2_cache_set(key, tables)
 }

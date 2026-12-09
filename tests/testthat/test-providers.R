@@ -196,3 +196,36 @@ test_that("Kulturanalys and the County Administrative Boards give data (needs ne
     expect_identical(nrow(d), 1L, info = id)
   }
 })
+
+test_that("the National Institute of Economic Research's latest forecast is built-in", {
+  pxweb2_clear_cache()
+  on.exit(pxweb2_clear_cache())
+  local_mocked_bindings(
+    .pxweb2_GET = function(url, ...) structure(list(url = url, status_code = 404L), class = "response"),
+    .package = "pxweb2rgui"
+  )
+  p <- pxweb2_providers()
+  expect_identical(anyDuplicated(p$id), 0L)
+  expect_identical(pxweb2_base_url("konj_prognos"),
+                   "https://prognos.konj.se/PxWeb/api/v1/sv/SenastePrognosen/")
+  expect_identical(pxweb2_base_url("KONJ_PROGNOS"), pxweb2_base_url("konj_prognos"))
+  expect_identical(p$default_lang[p$id == "konj_prognos"], "sv")
+  expect_identical(p$languages[p$id == "konj_prognos"], "sv,en")
+  expect_true("konj_prognos" %in% pxweb2rgui:::px_provider_choices())
+})
+
+test_that("the latest forecast gives data in Swedish and English (needs network)", {
+  skip_on_cran()
+  skip_if_offline("prognos.konj.se")
+  pxweb2_clear_cache()
+  on.exit(pxweb2_clear_cache())
+  for (lang in c("sv", "en")) {
+    tabs <- suppressMessages(pxr_get_all_tabs("konj_prognos", lang = lang))
+    expect_gt(nrow(tabs), 0)
+    tab <- tabs$tabellid[1]
+    vars <- pxr_get_variables("konj_prognos", tab, lang = lang)
+    q <- stats::setNames(as.list(rep("top(1)", nrow(vars))), vars$code)
+    d <- suppressMessages(pxr_pxweb2_get_data(tab, query = q, base_url = "konj_prognos", lang = lang))
+    expect_identical(nrow(d), 1L, info = lang)
+  }
+})

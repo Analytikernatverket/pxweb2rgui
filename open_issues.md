@@ -8,19 +8,31 @@ Underlag: skripten och utdata i `H:/R/agent_workspace/pxweb2rgui_0.25.0_kommuner
 
 ### Fanns före, inte rättat
 
-- **Tabellistan för API v1 kan vara inaktuell eller ofullständig**
-  (`.pxweb1_search_all_tables()` i R/pxweb1.R). När webbplatsen har söktjänsten
-  `?query=*&filter=*` byggs listan av sökindexet, som inte alltid stämmer med mapparna.
-  Kört 2026-12-09, sökningen jämförd med en genomgång av alla mappar:
-  - Göteborg, databas 1: 10 tabeller bara i indexet (finns inte, ger 404) och 9 bara i
-    mapparna. Karlstad och tre av Linköpings databaser: de första tabellerna i listan
-    finns inte. De kommunerna lades därför inte till.
-  - Norrköping, Inkomster: `INK04.px` saknas i listan men går att hämta med sitt id.
-    Göteborg, databas 2: en tabell saknas på samma sätt.
-  - Helsingborg och Länsstyrelsen: indexet stämmer med mapparna.
-  Möjlig rättning: lista tabellerna ur de mappar som sökningen pekar ut, i stället för
-  ur sökträffarna. Det tar bort tabeller som inte finns och tar med nya tabeller i kända
-  mappar, men kostar ett anrop per mapp. Kräver beslut. Status: öppen.
+- **Rättat 2026-12-09: tabellistan för API v1 kunde vara inaktuell eller
+  ofullständig.** När webbplatsen hade söktjänsten `?query=*&filter=*` byggdes listan av
+  sökindexet, som inte alltid stämmer med mapparna. Nu läses listan alltid av mapparna
+  (`.pxweb1_all_tables()` i R/pxweb1.R), och `.pxweb1_search_all_tables()` är borttagen.
+  Underlag i `H:/R/agent_workspace/pxweb2rgui_tabellista/`:
+  - Indexet listade tabeller som inte finns (400): Göteborg 10, SLU 8 (omdöpta tabeller),
+    Energimyndigheten 2, Karlstad och tre av Linköpings databaser.
+  - Indexet saknade tabeller som finns: SLU 9, Göteborg 9, Norrköping Inkomster 1
+    (`INK04.px`), Göteborg databas 2 1.
+  - Övriga stämde: Folkhälsomyndigheten, Jordbruksverket, Tillväxtanalys,
+    Konjunkturinstitutet, VGR, Nordic Statistics, CSN, MCF, Länsstyrelsen, Helsingborg,
+    Statistikcentralen.
+  Kostnad: första läsningen i en session tar längre tid, mest för Statistikcentralen
+  (1 537 tabeller, ca 4 minuter mot 1 sekund), Folkhälsomyndigheten (1 699 tabeller,
+  135 s mot 31 s) och Jordbruksverket (43 s mot 7 s). Gränssnittet sparar listan på disk.
+  Beslut 2026-12-09: de tre använder sökningen (`.pxweb1_search_providers()`), eftersom
+  den stämde med mapparna där. Börjar deras index visa fel märks det inte automatiskt;
+  kontrollera med `jamfor_sok_mappar.R` vid nästa version.
+  Statistikcentralens mapp "akay" (Tidsanvändning) står i databasens lista men svarar
+  alltid 400, och sökningen har inga tabeller därifrån. Därför sparas listan nu också när
+  de mappar som inte gick att läsa svarade 400 eller 404; annars hade varje anrop läst
+  alla mappar igen. Den varnar en gång per session.
+  Skogsstyrelsen kunde inte kontrolleras: servern bröt anslutningen under
+  TLS-handskakningen 2026-12-09, också för webbgränssnittet. Status: rättat, Skogsstyrelsen
+  och Karlstad/Linköping (som kanske fungerar nu) behöver kontrolleras igen.
 - **Ett svar som är en HTML-sida ger ett otydligt fel.** När Norrköpings server spärrar
   täta anrop svarar den med en HTML-sida, "Request Rejected", och paketet visar
   `lexical error: invalid char in json text`. Ett meddelande om att servern avvisade

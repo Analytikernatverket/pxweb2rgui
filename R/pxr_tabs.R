@@ -76,11 +76,13 @@
 #' Lists the tables that a provider publishes, optionally only those updated
 #' on or after a given date.
 #'
-#' PxWeb API v1 has no list of tables. On sites without search, such as
-#' `"skolverket"`, every folder is read, which on a large site can take some
-#' minutes the first time in a session; a message says so when it starts. In API
-#' v1 `tabellid` is the
-#' table's path, which can be used as it is in the other functions.
+#' PxWeb API v1 has no list of tables, so every folder of the site is read,
+#' which on a large site can take some minutes the first time in a session; a
+#' message says so when it starts. The site's search is used only for
+#' `"statfin"`, `"fohm"` and `"sjv"`, where it is much faster and matched the
+#' folders when checked; elsewhere it can list tables that no longer exist and
+#' miss new ones. In API v1 `tabellid` is the table's path, which can be used
+#' as it is in the other functions.
 #'
 #' @param provider The statistics provider, by default `"scb"`. It can also be the
 #'   provider's full name as the package stores it (e.g. the Swedish name of
@@ -94,6 +96,8 @@
 #'   * `"sjv"`: Swedish Board of Agriculture (API v1)
 #'   * `"tillvaxtanalys"`: Swedish Agency for Growth Policy Analysis (API v1)
 #'   * `"konj"`: National Institute of Economic Research, Sweden (API v1)
+#'   * `"konj_prognos"`: National Institute of Economic Research, latest
+#'     forecast (API v1)
 #'   * `"skolverket"`: Swedish National Agency for Education (API v1)
 #'   * `"vgr_arbetsmarknad"`, `"vgr_demografi"`, `"vgr_folkhalsa"`,
 #'     `"vgr_gransregional"`, `"vgr_personal"`: the databases of Region Västra

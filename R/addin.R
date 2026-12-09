@@ -23,8 +23,8 @@
 #' @param addin Om `TRUE` finns knappen "Infoga koden i skriptet och stäng",
 #'   som skriver koden i det aktiva skriptet i RStudio.
 #' @param provider Förvald statistikleverantör, `"scb"`, `"ssb"`, `"dst"`,
-#'   `"statfin"`, `"fohm"`, `"sjv"`, `"tillvaxtanalys"`, `"konj"`, `"skolverket"`,
-#'   `"vgr_arbetsmarknad"`, `"vgr_demografi"`, `"vgr_folkhalsa"`,
+#'   `"statfin"`, `"fohm"`, `"sjv"`, `"tillvaxtanalys"`, `"konj"`, `"konj_prognos"`,
+#'   `"skolverket"`, `"vgr_arbetsmarknad"`, `"vgr_demografi"`, `"vgr_folkhalsa"`,
 #'   `"vgr_gransregional"`, `"vgr_personal"`, `"nordicstats"`, `"csn"`,
 #'   `"energimyndigheten"`, `"mcf"`, `"skogsstyrelsen"`, `"skogsstyrelsen_d"`,
 #'   `"slu_skog"`, `"kulturanalys"`, `"lansstyrelsen"` eller en kommuns databas:

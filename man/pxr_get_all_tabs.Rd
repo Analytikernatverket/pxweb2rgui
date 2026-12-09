@@ -25,6 +25,8 @@ versions is always used through v2. The names are case-insensitive:
 \item \code{"sjv"}: Swedish Board of Agriculture (API v1)
 \item \code{"tillvaxtanalys"}: Swedish Agency for Growth Policy Analysis (API v1)
 \item \code{"konj"}: National Institute of Economic Research, Sweden (API v1)
+\item \code{"konj_prognos"}: National Institute of Economic Research, latest
+forecast (API v1)
 \item \code{"skolverket"}: Swedish National Agency for Education (API v1)
 \item \code{"vgr_arbetsmarknad"}, \code{"vgr_demografi"}, \code{"vgr_folkhalsa"},
 \code{"vgr_gransregional"}, \code{"vgr_personal"}: the databases of Region Västra
@@ -74,11 +76,13 @@ Lists the tables that a provider publishes, optionally only those updated
 on or after a given date.
 }
 \details{
-PxWeb API v1 has no list of tables. On sites without search, such as
-\code{"skolverket"}, every folder is read, which on a large site can take some
-minutes the first time in a session; a message says so when it starts. In API
-v1 \code{tabellid} is the
-table's path, which can be used as it is in the other functions.
+PxWeb API v1 has no list of tables, so every folder of the site is read,
+which on a large site can take some minutes the first time in a session; a
+message says so when it starts. The site's search is used only for
+\code{"statfin"}, \code{"fohm"} and \code{"sjv"}, where it is much faster and matched the
+folders when checked; elsewhere it can list tables that no longer exist and
+miss new ones. In API v1 \code{tabellid} is the table's path, which can be used
+as it is in the other functions.
 }
 \examples{
 # Needs internet access. Listing all tables of a provider takes a few seconds.

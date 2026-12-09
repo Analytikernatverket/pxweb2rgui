@@ -137,6 +137,8 @@
 #'   * `"sjv"`: Swedish Board of Agriculture (API v1)
 #'   * `"tillvaxtanalys"`: Swedish Agency for Growth Policy Analysis (API v1)
 #'   * `"konj"`: National Institute of Economic Research, Sweden (API v1)
+#'   * `"konj_prognos"`: National Institute of Economic Research, latest
+#'     forecast (API v1)
 #'   * `"skolverket"`: Swedish National Agency for Education (API v1)
 #'   * `"vgr_arbetsmarknad"`, `"vgr_demografi"`, `"vgr_folkhalsa"`,
 #'     `"vgr_gransregional"`, `"vgr_personal"`: the databases of Region Västra

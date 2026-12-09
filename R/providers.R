@@ -78,6 +78,12 @@
                 "https://pxweb.lansstyrelsen.se/api/v1/sv/Miljotillstandet_i_skogslandskapet/"),
     default_lang = "sv", languages = "sv", stringsAsFactors = FALSE
   ))
+  # added 2026-12-09; every table could be fetched, in Swedish and English
+  out <- rbind(out, data.frame(
+    id = "konj_prognos", name = "Konjunkturinstitutet: Senaste prognosen, Sverige",
+    api_url = "https://prognos.konj.se/PxWeb/api/v1/sv/SenastePrognosen/",
+    default_lang = "sv", languages = "sv,en", stringsAsFactors = FALSE
+  ))
   rbind(out, .pxweb2_municipal_providers())
 }
 

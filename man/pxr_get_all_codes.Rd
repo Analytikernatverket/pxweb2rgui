@@ -20,6 +20,8 @@ The names are case-insensitive:
 \item \code{"sjv"}: Swedish Board of Agriculture (API v1)
 \item \code{"tillvaxtanalys"}: Swedish Agency for Growth Policy Analysis (API v1)
 \item \code{"konj"}: National Institute of Economic Research, Sweden (API v1)
+\item \code{"konj_prognos"}: National Institute of Economic Research, latest
+forecast (API v1)
 \item \code{"skolverket"}: Swedish National Agency for Education (API v1)
 \item \code{"vgr_arbetsmarknad"}, \code{"vgr_demografi"}, \code{"vgr_folkhalsa"},
 \code{"vgr_gransregional"}, \code{"vgr_personal"}: the databases of Region Västra

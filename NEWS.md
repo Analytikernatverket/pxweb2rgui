@@ -9,6 +9,22 @@
   (`"orebro"`). Alla tabeller hos dem gick att hämta vid kontrollen 2026-12-09. Uppsala,
   Karlstad, Linköping och Göteborg finns inte med, eftersom anropen inte fungerade; README
   förklarar varför.
+* Ny inbyggd leverantör: `"konj_prognos"`, Konjunkturinstitutets senaste prognos
+  (PxWeb API v1, svenska och engelska). Alla 74 tabeller gick att hämta 2026-12-09.
+
+## Rättat
+
+* API v1: tabellistan i `pxr_get_all_tabs()`, `pxr_search_tabs()` och gränssnittet
+  läses nu av webbplatsens mappar. Förut byggdes den av webbplatsens söktjänst
+  när en sådan fanns, och sökindexet kunde lista tabeller som inte längre finns och
+  sakna nya. Hos Norrköping saknades till exempel `INK04.px` i databasen Inkomster.
+  Första gången i en session tar det därför längre tid att läsa listan, upp till några
+  minuter på en stor webbplats. Hos `"statfin"`, `"fohm"` och `"sjv"` används
+  söktjänsten fortfarande, eftersom den där stämde med mapparna och är mycket snabbare
+  (för Statistikcentralen 2 sekunder mot 4 minuter).
+* API v1: en mapp som webbplatsen svarar 400 eller 404 för ger en varning, men
+  tabellistan sparas ändå för sessionen, eftersom mappen inte blir läsbar av att läsas
+  igen. Hos Statistikcentralen svarar mappen "akay" (Tidsanvändning) alltid 400.
 
 ## Dokumentation
 

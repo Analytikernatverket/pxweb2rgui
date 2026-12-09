@@ -99,6 +99,7 @@ bokstäver.
 | `"sjv"` | Jordbruksverket, Sverige | v1 |
 | `"tillvaxtanalys"` | Tillväxtanalys, Sverige | v1 |
 | `"konj"` | Konjunkturinstitutet, Sverige | v1 |
+| `"konj_prognos"` | Konjunkturinstitutet: Senaste prognosen, Sverige | v1 |
 | `"skolverket"` | Skolverket, Sverige | v1 |
 | `"vgr_arbetsmarknad"` | Västra Götalandsregionen: Arbetsmarknad och näringsliv | v1 |
 | `"vgr_demografi"` | Västra Götalandsregionen: Demografi | v1 |
@@ -130,9 +131,10 @@ finns bara de med där alla databaser gick att läsa och alla tabeller att hämt
 (kontrollerat 2026-12-09). Norrköpings server spärrar en stund om många anrop görs
 tätt, till exempel när flera databaser läses direkt efter varandra; vänta då en stund
 och försök igen. Uppsala, Karlstad, Linköping och Göteborg har PxWeb men finns inte
-med: Uppsalas API svarar inte, och hos Karlstad, Linköping och Göteborg listar
-webbplatsens söktjänst tabeller som inte längre finns (i Göteborg svarar dessutom en av
-tre databaser inte). De går ändå att lägga till med `pxr_add_provider()` för den som
+med: Uppsalas API svarar inte, och i Göteborg svarar en av tre databaser inte. Karlstad
+och Linköping kontrollerades när paketet byggde tabellistan av webbplatsens söktjänst,
+som listade tabeller som inte längre finns. Nu läses listan av mapparna, men de två har
+inte kontrollerats igen. De går ändå att lägga till med `pxr_add_provider()` för den som
 vill prova.
 
 Myndigheten för civilt försvar hette tidigare MSB. Det gamla namnet `"msb"` fungerar
@@ -212,7 +214,7 @@ med eller utan `.px` och med stora eller små bokstäver, fungerar också: paket
 reda på sökvägen i tabellistan innan webbplatsen tillfrågas. Finns namnet i flera mappar,
 som `"EDUC11"` hos Nordic Statistics, får du ett fel som listar sökvägarna, eftersom
 tabeller med samma namn kan ha olika innehåll. Första gången under en session läser ett
-sådant id in tabellistan, vilket kan ta några minuter på en stor webbplats utan söktjänst.
+sådant id in tabellistan, vilket kan ta några minuter på en stor webbplats.
 
 ```r
 pxr_get_all_tabs("sjv")
@@ -241,6 +243,7 @@ pxr_pxweb2_get_data(
 | `"sjv"` | Jordbruksverket |
 | `"tillvaxtanalys"` | Tillväxtanalys |
 | `"konj"` | Konjunkturinstitutet |
+| `"konj_prognos"` | Konjunkturinstitutet, senaste prognosen |
 | `"skolverket"` | Skolverket |
 | `"vgr_arbetsmarknad"`, `"vgr_demografi"`, `"vgr_folkhalsa"`, `"vgr_gransregional"`, `"vgr_personal"` | Västra Götalandsregionen |
 | `"nordicstats"` | Nordic Statistics, statistik om alla nordiska länder från Nordregio (bara engelska) |
@@ -259,7 +262,7 @@ Det här finns inte i API v1, eller fungerar annorlunda:
 
 | Funktion | Skillnad i API v1 |
 |---|---|
-| `pxr_get_all_tabs()`, `pxr_search_tabs()` | Ingen tabellista finns. Listan tas fram med webbplatsens sökning, och där den saknas läses alla mappar. På en stor webbplats kan det ta några minuter första gången i en session, och ett meddelande säger det |
+| `pxr_get_all_tabs()`, `pxr_search_tabs()` | Ingen tabellista finns, så alla mappar läses. Webbplatsens sökning används bara för `"statfin"`, `"fohm"` och `"sjv"`, där den är mycket snabbare och stämde med mapparna; på andra webbplatser kan den lista tabeller som inte längre finns och sakna nya. På en stor webbplats kan det ta några minuter första gången i en session, och ett meddelande säger det |
 | `pxr_pxweb2_get_data()` | Inga kodlistor: `include_aggregations` ger en varning och ignoreras, och kolumnen `kommun` är tom för DeSO-områden, också med en varning. `kommun_code` är komplett, och RegSO-områden får båda |
 | `pxr_pxweb2_get_data()` | Enstaka tabeller finns men kan inte levereras som JSON-stat av servern, som är det enda format paketet läser. Felmeddelandet säger det |
 | `pxweb2_gui()`, `pxweb2_gui_addin()` | "Välj indelning" finns inte, avslutade tabeller går inte att skilja ut och perioder visas inte i tabellistan. Gränssnittet säger det när webbplatsen väljs |
@@ -434,6 +437,22 @@ nås vid behov med `pxweb2rgui:::`.
   (`"orebro"`). Alla tabeller hos dem gick att hämta vid kontrollen 2026-12-09. Uppsala,
   Karlstad, Linköping och Göteborg finns inte med, eftersom anropen inte fungerade; README
   förklarar varför.
+* Ny inbyggd leverantör: `"konj_prognos"`, Konjunkturinstitutets senaste prognos
+  (PxWeb API v1, svenska och engelska). Alla 74 tabeller gick att hämta 2026-12-09.
+
+#### Rättat
+
+* API v1: tabellistan i `pxr_get_all_tabs()`, `pxr_search_tabs()` och gränssnittet
+  läses nu av webbplatsens mappar. Förut byggdes den av webbplatsens söktjänst
+  när en sådan fanns, och sökindexet kunde lista tabeller som inte längre finns och
+  sakna nya. Hos Norrköping saknades till exempel `INK04.px` i databasen Inkomster.
+  Första gången i en session tar det därför längre tid att läsa listan, upp till några
+  minuter på en stor webbplats. Hos `"statfin"`, `"fohm"` och `"sjv"` används
+  söktjänsten fortfarande, eftersom den där stämde med mapparna och är mycket snabbare
+  (för Statistikcentralen 2 sekunder mot 4 minuter).
+* API v1: en mapp som webbplatsen svarar 400 eller 404 för ger en varning, men
+  tabellistan sparas ändå för sessionen, eftersom mappen inte blir läsbar av att läsas
+  igen. Hos Statistikcentralen svarar mappen "akay" (Tidsanvändning) alltid 400.
 
 #### Dokumentation
 
