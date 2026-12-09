@@ -19,10 +19,11 @@
 
 * I tabeller där åren står med det senaste först, som Göteborgs folkmängd per månad
   (`30_Manadsfolkm_MO21.px`, 2026 till 2013), gav `"9999"` det äldsta året, och
-  `bottom(n)` gav de senaste åren (API v1 och Danmarks Statistik). Nu läses
-  ordningen från koderna, eller från namnen när koderna är löpnummer, så `"9999"`
-  och `top(n)` ger de senaste och `bottom(n)` de tidigaste perioderna. Det gäller
-  också "Senaste perioden" i gränssnittet.
+  `bottom(n)` gav de senaste åren (API v1 och Danmarks Statistik), och `from(2020)`
+  gav 2020 och åren före. Nu läses ordningen från koderna, eller från namnen när
+  koderna är löpnummer, så `"9999"` och `top(n)` ger de senaste perioderna,
+  `bottom(n)` de tidigaste, och `from()`, `to()` och `range()` följer tiden i
+  tidsvariabeln. Det gäller också "Senaste perioden" i gränssnittet.
 * API v1: hos leverantörer där webbplatsens sökning visats ge en felaktig tabellista
   läses listan i `pxr_get_all_tabs()`, `pxr_search_tabs()` och gränssnittet nu av
   webbplatsens mappar: `"slu_skog"`, `"energimyndigheten"`, `"goteborg"`,

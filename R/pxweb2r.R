@@ -82,8 +82,10 @@
 #'   tables the codes of the years are running numbers, and then `"202*"`
 #'   finds nothing; use `"from(2020)"` there, which takes labels.
 #' * `from(x)`, `to(x)` and `range(x, y)`: the values from `x`, up to `x`, or
-#'   between `x` and `y`, in the table's order. `x` and `y` can be codes or
-#'   labels, e.g. `range(Göteborg, Mölndal)`.
+#'   between `x` and `y`, in the table's order. In the time variable the order is
+#'   time, so `Tid = "from(2020)"` is 2020 and later also in a table that lists
+#'   the latest period first. `x` and `y` can be codes or labels, e.g.
+#'   `range(Göteborg, Mölndal)`.
 #' * `top(n)` and `bottom(n)`: in the time variable the `n` latest or earliest
 #'   periods, e.g. `Tid = "top(2)"` for the two latest. In other variables the
 #'   first or last `n` values in the table's order, e.g. `Region = "top(2)"`
@@ -359,7 +361,8 @@ pxr_pxweb2_get_data <- function(
     .pxweb2_resolve_api_wildcards(
       valid_values_list = valid_values_list,
       allow_api_wildcards = allow_api_wildcards,
-      allow_label_values = allow_label_values
+      allow_label_values = allow_label_values,
+      time_vars = variables_df$code[variables_df$role %in% "time"]
     ) |>
     .pxweb2_sanitize_query_values(
       valid_values_list = valid_values_list,
@@ -1440,7 +1443,8 @@ pxweb2_table_updated <- function(
     is_time <- codes[i] %in% time_vars
     # for each value what it means in this table, nothing if the table lacks it
     means <- lapply(val, function(v) {
-      vals <- if (is_agg) character() else .pxweb2_expand_value(v, codes[i], valid_values_list, allow_api_wildcards, allow_label_values)
+      vals <- if (is_agg) character() else .pxweb2_expand_value(v, codes[i], valid_values_list, allow_api_wildcards,
+                                                                  allow_label_values, time_vars = time_vars)
       # one period for all tables (latest_period_across): a table that lacks it has
       # no match; otherwise the latest-period code is kept and resolved per table
       if (is_time && !is.null(latest_period)) vals[vals %in% latest_period_code] <- latest_period
@@ -1486,10 +1490,11 @@ pxweb2_table_updated <- function(
 
 # A wildcard or from(), to() or range() -> the codes it means; anything else as it is.
 .pxweb2_expand_value <- function(v, var, valid_values_list, allow_api_wildcards = TRUE,
-                                 allow_label_values = TRUE) {
+                                 allow_label_values = TRUE, time_vars = character()) {
   if (!grepl("[*?(]", v)) return(v)
   one <- list(selection = list(list(variableCode = var, valueCodes = list(v))))
-  res <- .pxweb2_resolve_api_wildcards(one, valid_values_list, allow_api_wildcards, allow_label_values)
+  res <- .pxweb2_resolve_api_wildcards(one, valid_values_list, allow_api_wildcards, allow_label_values,
+                                       time_vars = time_vars)
   as.character(unlist(res$selection[[1]]$valueCodes, use.names = FALSE))
 }
 
@@ -1683,7 +1688,8 @@ pxweb2_table_updated <- function(
 .pxweb2_resolve_api_wildcards <- function(query_list,
                                                 valid_values_list,
                                                 allow_api_wildcards = TRUE,
-                                                allow_label_values = TRUE) {
+                                                allow_label_values = TRUE,
+                                                time_vars = character()) {
 
   if (!isTRUE(allow_api_wildcards)) return(query_list)
   
@@ -1710,11 +1716,15 @@ pxweb2_table_updated <- function(
     }
     
     ok_codes <- ok_tbl$code
+    # from(), to() and range() count in this order: time order, earliest first, in
+    # the time variable (some tables list the latest period first), else the table's
+    span_codes <- if (var %in% time_vars) .pxweb2_time_ascending(ok_codes, ok_tbl[["label"]]) else ok_codes
+    span_labels <- ok_tbl[["label"]][match(span_codes, ok_codes)]
 
-    # the position of a code or, if it is not a code, of a label
+    # the position in span_codes of a code or, if it is not a code, of a label
     position <- function(x) {
-      pos <- match(x, ok_codes)
-      if (is.na(pos) && isTRUE(allow_label_values)) pos <- match(tolower(x), tolower(ok_tbl$label))
+      pos <- match(x, span_codes)
+      if (is.na(pos) && isTRUE(allow_label_values)) pos <- match(tolower(x), tolower(span_labels))
       pos
     }
 
@@ -1729,7 +1739,7 @@ pxweb2_table_updated <- function(
       }
 
       # from(), to() and range() take codes or labels. They are resolved here against
-      # the table's values (in table order), so that cells can be counted
+      # the table's values (in time order in the time variable), so that cells can be counted
       # and the request split like any other list of codes
       span <- stringr::str_match(
         v, "^\\s*(from|to|range)\\s*\\(\\s*([^,\\)]+?)\\s*(?:,\\s*([^\\)]+?)\\s*)?\\)\\s*$"
@@ -1739,11 +1749,12 @@ pxweb2_table_updated <- function(
         a <- position(span[1, 3])
         b <- if (fn == "range") position(span[1, 4]) else NA_integer_
         idx <- switch(fn,
-          from  = if (!is.na(a)) seq(a, length(ok_codes)),
+          from  = if (!is.na(a)) seq(a, length(span_codes)),
           to    = if (!is.na(a)) seq_len(a),
           range = if (!is.na(a) && !is.na(b)) seq(min(a, b), max(a, b))
         )
-        return(if (length(idx) > 0) ok_codes[idx] else v)
+        # the codes in the table's order
+        return(if (length(idx) > 0) ok_codes[ok_codes %in% span_codes[idx]] else v)
       }
 
       # only expand if the value contains * or ?
@@ -1807,7 +1818,7 @@ pxweb2_table_updated <- function(
     }
 
     # the latest period, also when the table lists the latest first
-    latest_value <- dplyr::last(.pxweb2_time_ascending(ok_tbl$code, ok_tbl$label))
+    latest_value <- dplyr::last(.pxweb2_time_ascending(ok_tbl$code, ok_tbl[["label"]]))
 
     if (is.na(latest_value) || length(latest_value) == 0) {
       stop("Cannot determine the latest time value for the variable: ", var)

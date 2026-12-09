@@ -323,22 +323,22 @@ Välj åren med namn i stället, till exempel `"2024"` eller `"from(2022)"`.
 Hos Göteborg finns tabeller där tidsvariabeln är markerad men åren står med det
 senaste först, till exempel `30_Manadsfolkm_MO21.px` (folkmängd per månad), där
 åren går från 2026 till 2013. Paketet läser ordningen från koderna, eller från
-namnen när koderna är löpnummer, så `"9999"` och `top(n)` ger ändå de senaste
-åren och `bottom(n)` de tidigaste. Men `pxr_get_codes()` och `pxr_get_labels()`
-visar åren i tabellens ordning, med det senaste först, och `from()` och `to()`
-följer också tabellens ordning:
+namnen när koderna är löpnummer, så `"9999"`, `top(n)`, `bottom(n)`, `from()`,
+`to()` och `range()` ger samma år som i en tabell med åren i stigande ordning:
 
 ```{r}
 tab <- "Mellanområden 2021-/Befolkning/Folkmängd/Folkmängd månadsvis/30_Manadsfolkm_MO21.px"
 # År = "9999"               2026
 # År = "top(2)"             2026, 2025
 # År = "bottom(2)"          2014, 2013
-# År = "from(2020)"         2020, 2019, ..., 2013  (åren före 2020)
-# År = "to(2020)"           2026, 2025, ..., 2020
-# År = "range(2020, 2026)"  2026, 2025, ..., 2020
+# År = "from(2020)"         2020, 2021, ..., 2026
+# År = "to(2020)"           2013, 2014, ..., 2020
+# År = "range(2020, 2022)"  2020, 2021, 2022
 ```
 
-Använd `range()`, som ger samma år åt båda hållen, eller räkna upp åren.
+Men `pxr_get_codes()` och `pxr_get_labels()` visar åren i tabellens ordning, med
+det senaste först, och datat kommer i samma ordning. Sortera själv om du behöver
+åren i stigande ordning.
 
 ### Hur du känner igen en felkonfigurerad databas
 

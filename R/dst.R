@@ -132,7 +132,7 @@
     if (!is.null(tb)) {
       ok <- valid_values_list[[s$variableCode]]
       is_time <- s$variableCode %in% time_vars
-      codes <- if (is_time) .pxweb2_time_ascending(ok$code, ok$label) else ok$code
+      codes <- if (is_time) .pxweb2_time_ascending(ok$code, ok[["label"]]) else ok$code
       vals <- .pxweb2_top_bottom_codes(tb$kind, tb$n, codes, is_time)
     }
     list(code = s$variableCode, values = as.list(vals))

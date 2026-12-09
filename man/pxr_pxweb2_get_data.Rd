@@ -226,8 +226,10 @@ years 2020–2029 that the table has. Patterns are matched against codes only, n
 tables the codes of the years are running numbers, and then \code{"202*"}
 finds nothing; use \code{"from(2020)"} there, which takes labels.
 \item \code{from(x)}, \code{to(x)} and \code{range(x, y)}: the values from \code{x}, up to \code{x}, or
-between \code{x} and \code{y}, in the table's order. \code{x} and \code{y} can be codes or
-labels, e.g. \code{range(Göteborg, Mölndal)}.
+between \code{x} and \code{y}, in the table's order. In the time variable the order is
+time, so \code{Tid = "from(2020)"} is 2020 and later also in a table that lists
+the latest period first. \code{x} and \code{y} can be codes or labels, e.g.
+\code{range(Göteborg, Mölndal)}.
 \item \code{top(n)} and \code{bottom(n)}: in the time variable the \code{n} latest or earliest
 periods, e.g. \code{Tid = "top(2)"} for the two latest. In other variables the
 first or last \code{n} values in the table's order, e.g. \code{Region = "top(2)"}

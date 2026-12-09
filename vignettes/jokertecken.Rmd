@@ -171,7 +171,8 @@ mjolk("2024")               # 2024
 
 `from(x)` ger värdena från och med `x`, `to(x)` till och med `x` och `range(x, y)`
 mellan `x` och `y`. `x` och `y` kan vara koder eller etiketter, och ordningen är
-tabellens:
+tabellens, utom i tidsvariabeln, där den är tidens: `from(2020)` är 2020 och senare
+även i en tabell som har det senaste året först.
 
 ```{r}
 folkmangd("range(Göteborg, Mölndal)")   # 1480 och 1481
@@ -268,7 +269,7 @@ innehåller `*` eller `?`.
 | `"*"` | Alla värden | `Region = "*"` |
 | `?` i en kod | Exakt ett tecken | `Region = "14??"`: kommunerna i Västra Götaland |
 | `*` i en kod | Noll eller flera tecken | `Tid = "202*"`: 2020-talet |
-| `from(x)`, `to(x)`, `range(x, y)` | Intervall i tabellens ordning, kod eller etikett | `Tid = "from(2020)"` |
+| `from(x)`, `to(x)`, `range(x, y)` | Intervall i tabellens ordning (i tid: tidsordning), kod eller etikett | `Tid = "from(2020)"` |
 | `"9999"` | Senaste perioden | `Tid = "9999"` |
 | `top(n)`, `bottom(n)` | De `n` senaste eller tidigaste perioderna; i andra variabler de `n` första eller sista värdena | `Tid = "top(3)"` |
 | `"**"` | Alla värden och alla aggregeringar (bara API v2) | `Region = "**"` |

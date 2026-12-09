@@ -77,9 +77,10 @@ Underlag: skripten och utdata i `H:/R/agent_workspace/pxweb2rgui_0.25.0_kommuner
   `laddningstider`. Status: **rättat 2026-12-09**. `.pxweb2_time_ascending()` läser
   ordningen, och `"9999"` och `bottom(n)` använder den. Tester i
   `tests/testthat/test-tid-fallande.R`; de misslyckades före rättningen (6 av 9)
-  och går igenom nu. Kvar: `from()` och `to()` följer tabellens ordning, så i en
-  sådan tabell ger `from(2020)` 2020 och åren före. Status för det: öppen, beskrivet
-  i vignetten.
+  och går igenom nu. `from()` och `to()` följde tabellens ordning, så `from(2020)`
+  gav 2020 och åren före. Rättat samma dag: i tidsvariabeln räknar
+  `.pxweb2_resolve_api_wildcards()` i tidsordning; testerna i samma fil misslyckades
+  före rättningen och går igenom nu.
 - **`"9999"` fungerar bara när tabellen markerar en variabel som tid.** Helsingborgs
   tabeller (API v1) har `årtal` utan tidsroll, så där är `"9999"` en ogiltig kod.
   Status: öppen, beskrivet i vignetten om jokertecken.
