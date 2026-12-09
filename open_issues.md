@@ -9,31 +9,32 @@ Underlag: skripten och utdata i `H:/R/agent_workspace/pxweb2rgui_0.25.0_kommuner
 ### Fanns före, inte rättat
 
 - **Rättat 2026-12-09: tabellistan för API v1 kunde vara inaktuell eller
-  ofullständig.** När webbplatsen hade söktjänsten `?query=*&filter=*` byggdes listan av
-  sökindexet, som inte alltid stämmer med mapparna. Nu läses listan alltid av mapparna
-  (`.pxweb1_all_tables()` i R/pxweb1.R), och `.pxweb1_search_all_tables()` är borttagen.
-  Underlag i `H:/R/agent_workspace/pxweb2rgui_tabellista/`:
-  - Indexet listade tabeller som inte finns (400): Göteborg 10, SLU 8 (omdöpta tabeller),
-    Energimyndigheten 2, Karlstad och tre av Linköpings databaser.
-  - Indexet saknade tabeller som finns: SLU 9, Göteborg 9, Norrköping Inkomster 1
-    (`INK04.px`), Göteborg databas 2 1.
-  - Övriga stämde: Folkhälsomyndigheten, Jordbruksverket, Tillväxtanalys,
-    Konjunkturinstitutet, VGR, Nordic Statistics, CSN, MCF, Länsstyrelsen, Helsingborg,
-    Statistikcentralen.
-  Kostnad: första läsningen i en session tar längre tid, mest för Statistikcentralen
-  (1 537 tabeller, ca 4 minuter mot 1 sekund), Folkhälsomyndigheten (1 699 tabeller,
-  135 s mot 31 s) och Jordbruksverket (43 s mot 7 s). Gränssnittet sparar listan på disk.
-  Beslut 2026-12-09: de tre använder sökningen (`.pxweb1_search_providers()`), eftersom
-  den stämde med mapparna där. Börjar deras index visa fel märks det inte automatiskt;
-  kontrollera med `jamfor_sok_mappar.R` vid nästa version.
+  ofullständig.** När webbplatsen har söktjänsten `?query=*&filter=*` byggs listan av
+  sökindexet, som inte alltid stämmer med mapparna. Leverantörer där indexet visats vara
+  fel läser nu mapparna i stället (`.pxweb1_folder_providers()` i R/pxweb1.R); övriga
+  använder sökningen som förut. Underlag i `H:/R/agent_workspace/pxweb2rgui_tabellista/`
+  (`matning.txt`, `matning_kommuner.txt`, `skillnader_slu.txt`):
+  - Indexet listade tabeller som inte finns eller saknade tabeller som finns: SLU 8 och
+    9 (omdöpta tabeller), Energimyndigheten 2 och 0, Karlstad 108 och 139, Linköping
+    (databaserna Linkoping 4 och 345, Delomraden 17 och 233, Skolkvalitet 14 och 2,
+    Enkater 11 och 15), Norrköping Inkomster 0 och 1 (`INK04.px`), Göteborg databas 1
+    10 och 9 och databas 2 0 och 1.
+  - Indexet stämde: Statistikcentralen, Folkhälsomyndigheten, Jordbruksverket,
+    Tillväxtanalys, Konjunkturinstitutet (båda databaserna), VGR, Nordic Statistics,
+    CSN, MCF, Länsstyrelsen, Helsingborg.
+  Beslut 2026-12-09: först lästes alla mappar, men det tog för lång tid
+  (Statistikcentralen 4 minuter mot 2 sekunder), så bara leverantörerna med fel läser
+  mapparna. Börjar en annan leverantörs index visa fel märks det inte automatiskt;
+  jämför med `matning.R` vid nästa version och lägg till den i listan.
   Statistikcentralens mapp "akay" (Tidsanvändning) står i databasens lista men svarar
-  alltid 400, och sökningen har inga tabeller därifrån. Därför sparas listan nu också när
-  de mappar som inte gick att läsa svarade 400 eller 404; annars hade varje anrop läst
-  alla mappar igen. Den varnar en gång per session.
+  alltid 400. Därför sparas listan nu också när de mappar som inte gick att läsa
+  svarade 400 eller 404; annars hade varje anrop läst alla mappar igen. Den varnar en
+  gång per session.
   Skogsstyrelsen kunde inte kontrolleras: servern bröt anslutningen under
-  TLS-handskakningen 2026-12-09, också för webbgränssnittet. Karlstad (139 tabeller) och
-  Linköpings tolv databaser (1 638 tabeller) kontrollerades igen med mapparna: alla
-  tabeller gick att hämta, och de är nu inbyggda. Status: rättat, Skogsstyrelsen behöver
+  TLS-handskakningen 2026-12-09, också för webbgränssnittet. Karlstad (139 tabeller),
+  Linköpings tolv databaser (1 638 tabeller) och Göteborgs två första databaser (235 och
+  4 tabeller) kontrollerades med mapparna: alla tabeller gick att hämta, och de är nu
+  inbyggda. Status: rättat, Skogsstyrelsen behöver
   kontrolleras igen.
 - **Ett svar som är en HTML-sida ger ett otydligt fel.** När Norrköpings server spärrar
   täta anrop svarar den med en HTML-sida, "Request Rejected", och paketet visar

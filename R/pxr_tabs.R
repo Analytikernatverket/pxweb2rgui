@@ -76,12 +76,12 @@
 #' Lists the tables that a provider publishes, optionally only those updated
 #' on or after a given date.
 #'
-#' PxWeb API v1 has no list of tables, so every folder of the site is read,
-#' which on a large site can take some minutes the first time in a session; a
-#' message says so when it starts. The site's search is used only for
-#' `"statfin"`, `"fohm"` and `"sjv"`, where it is much faster and matched the
-#' folders when checked; elsewhere it can list tables that no longer exist and
-#' miss new ones. In API v1 `tabellid` is the table's path, which can be used
+#' PxWeb API v1 has no list of tables. Sites with search list every table at
+#' once. On sites without search, such as `"skolverket"`, and on sites whose
+#' search was found to list tables that no longer exist or miss new ones, such
+#' as `"slu_skog"` and `"karlstad"`, every folder is read instead, which on a
+#' large site can take some minutes the first time in a session; a message says
+#' so when it starts. In API v1 `tabellid` is the table's path, which can be used
 #' as it is in the other functions.
 #'
 #' @param provider The statistics provider, by default `"scb"`. It can also be the
@@ -116,7 +116,8 @@
 #'   * `"lansstyrelsen"`: the County Administrative Boards' joint database on
 #'     the environment of the forest landscape (API v1, Swedish only)
 #'   * Swedish municipalities, one id per database (API v1, Swedish only):
-#'     `"helsingborg"`, `"karlstad"`, `"orebro"`, the databases of Linkoping:
+#'     `"goteborg"` and `"goteborg_socioekonomi"` (Gothenburg), `"helsingborg"`,
+#'     `"karlstad"`, `"orebro"`, the databases of Linkoping:
 #'     `"linkoping"` (the whole municipality), `"linkoping_basomraden"`,
 #'     `"linkoping_delomraden"`, `"linkoping_sureg14"`, `"linkoping_regso"`,
 #'     `"linkoping_geoutskott"`, `"linkoping_suregsoc"`,

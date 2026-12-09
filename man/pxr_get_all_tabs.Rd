@@ -45,7 +45,8 @@ Swedish only)
 \item \code{"lansstyrelsen"}: the County Administrative Boards' joint database on
 the environment of the forest landscape (API v1, Swedish only)
 \item Swedish municipalities, one id per database (API v1, Swedish only):
-\code{"helsingborg"}, \code{"karlstad"}, \code{"orebro"}, the databases of Linkoping:
+\code{"goteborg"} and \code{"goteborg_socioekonomi"} (Gothenburg), \code{"helsingborg"},
+\code{"karlstad"}, \code{"orebro"}, the databases of Linkoping:
 \code{"linkoping"} (the whole municipality), \code{"linkoping_basomraden"},
 \code{"linkoping_delomraden"}, \code{"linkoping_sureg14"}, \code{"linkoping_regso"},
 \code{"linkoping_geoutskott"}, \code{"linkoping_suregsoc"},
@@ -81,12 +82,12 @@ Lists the tables that a provider publishes, optionally only those updated
 on or after a given date.
 }
 \details{
-PxWeb API v1 has no list of tables, so every folder of the site is read,
-which on a large site can take some minutes the first time in a session; a
-message says so when it starts. The site's search is used only for
-\code{"statfin"}, \code{"fohm"} and \code{"sjv"}, where it is much faster and matched the
-folders when checked; elsewhere it can list tables that no longer exist and
-miss new ones. In API v1 \code{tabellid} is the table's path, which can be used
+PxWeb API v1 has no list of tables. Sites with search list every table at
+once. On sites without search, such as \code{"skolverket"}, and on sites whose
+search was found to list tables that no longer exist or miss new ones, such
+as \code{"slu_skog"} and \code{"karlstad"}, every folder is read instead, which on a
+large site can take some minutes the first time in a session; a message says
+so when it starts. In API v1 \code{tabellid} is the table's path, which can be used
 as it is in the other functions.
 }
 \examples{

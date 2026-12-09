@@ -28,8 +28,8 @@
 #'   `"vgr_gransregional"`, `"vgr_personal"`, `"nordicstats"`, `"csn"`,
 #'   `"energimyndigheten"`, `"mcf"`, `"skogsstyrelsen"`, `"skogsstyrelsen_d"`,
 #'   `"slu_skog"`, `"kulturanalys"`, `"lansstyrelsen"` eller en kommuns databas:
-#'   `"helsingborg"`, `"karlstad"`, `"orebro"` och de som börjar med
-#'   `"linkoping"` eller `"norrkoping_"` (se
+#'   `"goteborg"`, `"goteborg_socioekonomi"`, `"helsingborg"`, `"karlstad"`,
+#'   `"orebro"` och de som börjar med `"linkoping"` eller `"norrkoping_"` (se
 #'   argumentet `base_url` i [pxr_pxweb2_get_data()]). Standard är
 #'   `getOption("pxweb2rgui.provider", "scb")`.
 #'

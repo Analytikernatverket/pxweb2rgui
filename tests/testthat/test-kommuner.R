@@ -1,4 +1,6 @@
 kommuner <- c(
+  goteborg = "https://statistikdatabas.goteborg.se/api/v1/sv/1. G\u00f6teborg och dess delomr\u00e5den/",
+  goteborg_socioekonomi = "https://statistikdatabas.goteborg.se/api/v1/sv/2. Socioekonomisk omr\u00e5desindelning/",
   helsingborg = "https://statistik.helsingborg.se/PxWeb/api/v1/sv/Helsingborgs stads statistikdatabas/",
   karlstad = "https://pxweb2.karlstad.se/api/v1/sv/Karlstads_kommun/",
   linkoping = "https://statistik.linkoping.se/PXWeb/api/v1/sv/Linkoping/",
@@ -39,7 +41,8 @@ test_that("the Swedish municipalities are built-in API v1 providers in Swedish",
   expect_identical(anyDuplicated(p$id), 0L)
   expect_identical(anyDuplicated(p$tables_url), 0L)
   # municipalities whose databases could not all be read are left out
-  expect_false(any(grepl("^(uppsala|goteborg)", p$id)))
+  expect_false(any(grepl("^uppsala", p$id)))
+  expect_false(any(grepl("goteborg.se/api/v1/sv/3", p$tables_url, fixed = TRUE)))
   k <- p[match(names(kommuner), p$id), ]
   expect_identical(unname(k$tables_url), unname(kommuner))
   expect_true(all(vapply(k$tables_url, .pxweb1_is_url, TRUE)))
@@ -53,6 +56,7 @@ test_that("the Swedish municipalities are built-in API v1 providers in Swedish",
   expect_identical(k$name[k$id == "orebro"], "\u00d6rebro kommun")
   expect_true(all(startsWith(k$name[startsWith(k$id, "linkoping")], "Link\u00f6pings kommun: ")))
   expect_identical(k$name[k$id == "karlstad"], "Karlstads kommun")
+  expect_identical(k$name[k$id == "goteborg"], "G\u00f6teborgs Stad: G\u00f6teborg och dess delomr\u00e5den")
   # the choices in the app gather them under "Kommuner", and only them
   ch <- pxweb2rgui:::px_provider_choices()
   expect_setequal(unlist(ch$Kommuner, use.names = FALSE), names(kommuner))
@@ -72,7 +76,7 @@ test_that("data can be fetched from municipal databases with difficult names", {
   pxweb2_clear_cache()
   on.exit(pxweb2_clear_cache())
   # "Hushållens boende och bostäder" (spaces, å, ä), "Folkhälsa" (ä), "Örebro kommuns ..." (Ö)
-  for (id in c("norrkoping_boende", "norrkoping_folkhalsa", "orebro", "karlstad",
+  for (id in c("goteborg", "norrkoping_boende", "norrkoping_folkhalsa", "orebro", "karlstad",
                "linkoping_ungdom")) {
     tabs <- suppressMessages(pxr_get_all_tabs(id))
     expect_gt(nrow(tabs), 0)

@@ -4,12 +4,12 @@
 
 * Nya inbyggda leverantörer med PxWeb API v1, alla bara på svenska:
   `"kulturanalys"` (Myndigheten för kulturanalys), `"lansstyrelsen"` (Länsstyrelsernas
-  gemensamma databas om miljötillståndet i skogslandskapet) och kommunerna Helsingborg
-  (`"helsingborg"`), Karlstad (`"karlstad"`), Linköping (tolv databaser, `"linkoping"`
-  med flera), Norrköping (nio databaser, `"norrkoping_arbetsmarknad"` med flera) och
-  Örebro (`"orebro"`). Alla tabeller hos dem gick att hämta vid kontrollen 2026-12-09.
-  Uppsala och Göteborg finns inte med, eftersom anropen inte fungerade; README förklarar
-  varför.
+  gemensamma databas om miljötillståndet i skogslandskapet) och kommunerna Göteborg
+  (`"goteborg"` och `"goteborg_socioekonomi"`), Helsingborg (`"helsingborg"`), Karlstad
+  (`"karlstad"`), Linköping (tolv databaser, `"linkoping"` med flera), Norrköping (nio
+  databaser, `"norrkoping_arbetsmarknad"` med flera) och Örebro (`"orebro"`). Alla
+  tabeller hos dem gick att hämta vid kontrollen 2026-12-09. Uppsala och Göteborgs
+  tredje databas finns inte med, eftersom de svarar 400.
 * Ny inbyggd leverantör: `"konj_prognos"`, Konjunkturinstitutets senaste prognos
   (PxWeb API v1, svenska och engelska). Alla 74 tabeller gick att hämta 2026-12-09.
 * Gränssnittet: kommunernas databaser står samlade under rubriken "Kommuner" i listan
@@ -17,14 +17,16 @@
 
 ## Rättat
 
-* API v1: tabellistan i `pxr_get_all_tabs()`, `pxr_search_tabs()` och gränssnittet
-  läses nu av webbplatsens mappar. Förut byggdes den av webbplatsens söktjänst
-  när en sådan fanns, och sökindexet kunde lista tabeller som inte längre finns och
-  sakna nya. Hos Norrköping saknades till exempel `INK04.px` i databasen Inkomster.
-  Första gången i en session tar det därför längre tid att läsa listan, upp till några
-  minuter på en stor webbplats. Hos `"statfin"`, `"fohm"` och `"sjv"` används
-  söktjänsten fortfarande, eftersom den där stämde med mapparna och är mycket snabbare
-  (för Statistikcentralen 2 sekunder mot 4 minuter).
+* API v1: hos leverantörer där webbplatsens sökning visats ge en felaktig tabellista
+  läses listan i `pxr_get_all_tabs()`, `pxr_search_tabs()` och gränssnittet nu av
+  webbplatsens mappar: `"slu_skog"`, `"energimyndigheten"`, `"goteborg"`,
+  `"goteborg_socioekonomi"`, `"karlstad"`,
+  `"linkoping"`, `"linkoping_delomraden"`, `"linkoping_skolkvalitet"`,
+  `"linkoping_enkater"` och `"norrkoping_inkomster"`. Sökindexet listade där tabeller
+  som inte längre finns eller saknade nya; hos Norrköping saknades till exempel
+  `INK04.px` i databasen Inkomster. Att läsa mapparna tar längre tid första gången i en
+  session (Energimyndigheten 41 sekunder). Övriga leverantörer använder sökningen som
+  förut.
 * API v1: en mapp som webbplatsen svarar 400 eller 404 för ger en varning, men
   tabellistan sparas ändå för sessionen, eftersom mappen inte blir läsbar av att läsas
   igen. Hos Statistikcentralen svarar mappen "akay" (Tidsanvändning) alltid 400.

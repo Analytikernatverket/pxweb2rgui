@@ -115,6 +115,7 @@ bokstäver.
 | `"slu_skog"` | SLU Riksskogstaxeringen, Sverige | v1 |
 | `"kulturanalys"` | Myndigheten för kulturanalys, Sverige | v1 |
 | `"lansstyrelsen"` | Länsstyrelserna: Miljötillståndet i skogslandskapet, Sverige | v1 |
+| `"goteborg"`, `"goteborg_socioekonomi"` | Göteborgs Stad: Göteborg och dess delområden, Socioekonomisk områdesindelning | v1 |
 | `"helsingborg"` | Helsingborgs stad | v1 |
 | `"karlstad"` | Karlstads kommun | v1 |
 | `"linkoping"` med flera | Linköpings kommun, tolv databaser (se nedan) | v1 |
@@ -123,7 +124,7 @@ bokstäver.
 
 Västra Götalandsregionens server har fem databaser, och varje databas är en egen
 leverantör. Flera tabeller i samma anrop måste därför ligga i samma databas. Samma sak
-gäller Skogsstyrelsens två databaser, Linköpings tolv och Norrköpings nio.
+gäller Skogsstyrelsens och Göteborgs två databaser, Linköpings tolv och Norrköpings nio.
 
 - Linköping: `"linkoping"` (hela kommunen), `"linkoping_basomraden"`,
   `"linkoping_delomraden"`, `"linkoping_sureg14"` (grupperade delområden),
@@ -139,13 +140,14 @@ gäller Skogsstyrelsens två databaser, Linköpings tolv och Norrköpings nio.
 I gränssnittet står kommunerna samlade under rubriken "Kommuner" i listan
 "Statistikleverantör".
 
-Kommunerna, Kulturanalys och Länsstyrelserna finns bara på svenska. Av kommunerna
-finns bara de med där alla databaser gick att läsa och alla tabeller att hämta
-(kontrollerat 2026-12-09). Norrköpings server spärrar en stund om många anrop görs
+Kommunerna, Kulturanalys och Länsstyrelserna finns bara på svenska. Av kommunernas
+databaser finns bara de med där alla tabeller gick att hämta (kontrollerat
+2026-12-09). Norrköpings server spärrar en stund om många anrop görs
 tätt, till exempel när flera databaser läses direkt efter varandra; vänta då en stund
-och försök igen. Uppsala och Göteborg har PxWeb men finns inte med: Uppsalas API
-svarar inte, och i Göteborg svarar en av tre databaser inte. De går ändå att lägga
-till med `pxr_add_provider()` för den som vill prova.
+och försök igen. Uppsala har PxWeb men finns inte med, eftersom API:et svarar 400.
+Göteborgs tredje databas, Utsatta områden enligt polisens definition, finns inte med
+av samma skäl. De går ändå att lägga till med `pxr_add_provider()` för den som vill
+prova.
 
 Myndigheten för civilt försvar hette tidigare MSB. Det gamla namnet `"msb"` fungerar
 också i funktionerna, men gränssnittets lista visar bara `"mcf"`.
@@ -224,7 +226,7 @@ med eller utan `.px` och med stora eller små bokstäver, fungerar också: paket
 reda på sökvägen i tabellistan innan webbplatsen tillfrågas. Finns namnet i flera mappar,
 som `"EDUC11"` hos Nordic Statistics, får du ett fel som listar sökvägarna, eftersom
 tabeller med samma namn kan ha olika innehåll. Första gången under en session läser ett
-sådant id in tabellistan, vilket kan ta några minuter på en stor webbplats.
+sådant id in tabellistan, vilket kan ta några minuter på en stor webbplats utan söktjänst.
 
 ```r
 pxr_get_all_tabs("sjv")
@@ -264,6 +266,7 @@ pxr_pxweb2_get_data(
 | `"slu_skog"` | SLU Riksskogstaxeringen, skogstillstånd och skogsresurser |
 | `"kulturanalys"` | Myndigheten för kulturanalys, kulturarv, museer och offentliga kulturutgifter (bara svenska) |
 | `"lansstyrelsen"` | Länsstyrelserna, miljötillståndet i skogslandskapet (bara svenska) |
+| `"goteborg"`, `"goteborg_socioekonomi"` | Göteborgs Stad, två databaser (bara svenska) |
 | `"helsingborg"` | Helsingborgs stad (bara svenska) |
 | `"karlstad"` | Karlstads kommun (bara svenska) |
 | `"linkoping"`, `"linkoping_..."` | Linköpings kommun, tolv databaser (bara svenska) |
@@ -274,7 +277,7 @@ Det här finns inte i API v1, eller fungerar annorlunda:
 
 | Funktion | Skillnad i API v1 |
 |---|---|
-| `pxr_get_all_tabs()`, `pxr_search_tabs()` | Ingen tabellista finns, så alla mappar läses. Webbplatsens sökning används bara för `"statfin"`, `"fohm"` och `"sjv"`, där den är mycket snabbare och stämde med mapparna; på andra webbplatser kan den lista tabeller som inte längre finns och sakna nya. På en stor webbplats kan det ta några minuter första gången i en session, och ett meddelande säger det |
+| `pxr_get_all_tabs()`, `pxr_search_tabs()` | Ingen tabellista finns. Den tas fram med webbplatsens sökning. Där sökning saknas, och där sökningen visat sig lista tabeller som inte längre finns eller sakna nya (till exempel `"slu_skog"` och `"karlstad"`), läses alla mappar i stället. På en stor webbplats kan det ta några minuter första gången i en session, och ett meddelande säger det |
 | `pxr_pxweb2_get_data()` | Inga kodlistor: `include_aggregations` ger en varning och ignoreras, och kolumnen `kommun` är tom för DeSO-områden, också med en varning. `kommun_code` är komplett, och RegSO-områden får båda |
 | `pxr_pxweb2_get_data()` | Enstaka tabeller finns men kan inte levereras som JSON-stat av servern, som är det enda format paketet läser. Felmeddelandet säger det |
 | `pxweb2_gui()`, `pxweb2_gui_addin()` | "Välj indelning" finns inte, avslutade tabeller går inte att skilja ut och perioder visas inte i tabellistan. Gränssnittet säger det när webbplatsen väljs |
@@ -444,12 +447,12 @@ nås vid behov med `pxweb2rgui:::`.
 
 * Nya inbyggda leverantörer med PxWeb API v1, alla bara på svenska:
   `"kulturanalys"` (Myndigheten för kulturanalys), `"lansstyrelsen"` (Länsstyrelsernas
-  gemensamma databas om miljötillståndet i skogslandskapet) och kommunerna Helsingborg
-  (`"helsingborg"`), Karlstad (`"karlstad"`), Linköping (tolv databaser, `"linkoping"`
-  med flera), Norrköping (nio databaser, `"norrkoping_arbetsmarknad"` med flera) och
-  Örebro (`"orebro"`). Alla tabeller hos dem gick att hämta vid kontrollen 2026-12-09.
-  Uppsala och Göteborg finns inte med, eftersom anropen inte fungerade; README förklarar
-  varför.
+  gemensamma databas om miljötillståndet i skogslandskapet) och kommunerna Göteborg
+  (`"goteborg"` och `"goteborg_socioekonomi"`), Helsingborg (`"helsingborg"`), Karlstad
+  (`"karlstad"`), Linköping (tolv databaser, `"linkoping"` med flera), Norrköping (nio
+  databaser, `"norrkoping_arbetsmarknad"` med flera) och Örebro (`"orebro"`). Alla
+  tabeller hos dem gick att hämta vid kontrollen 2026-12-09. Uppsala och Göteborgs
+  tredje databas finns inte med, eftersom de svarar 400.
 * Ny inbyggd leverantör: `"konj_prognos"`, Konjunkturinstitutets senaste prognos
   (PxWeb API v1, svenska och engelska). Alla 74 tabeller gick att hämta 2026-12-09.
 * Gränssnittet: kommunernas databaser står samlade under rubriken "Kommuner" i listan
@@ -457,14 +460,16 @@ nås vid behov med `pxweb2rgui:::`.
 
 #### Rättat
 
-* API v1: tabellistan i `pxr_get_all_tabs()`, `pxr_search_tabs()` och gränssnittet
-  läses nu av webbplatsens mappar. Förut byggdes den av webbplatsens söktjänst
-  när en sådan fanns, och sökindexet kunde lista tabeller som inte längre finns och
-  sakna nya. Hos Norrköping saknades till exempel `INK04.px` i databasen Inkomster.
-  Första gången i en session tar det därför längre tid att läsa listan, upp till några
-  minuter på en stor webbplats. Hos `"statfin"`, `"fohm"` och `"sjv"` används
-  söktjänsten fortfarande, eftersom den där stämde med mapparna och är mycket snabbare
-  (för Statistikcentralen 2 sekunder mot 4 minuter).
+* API v1: hos leverantörer där webbplatsens sökning visats ge en felaktig tabellista
+  läses listan i `pxr_get_all_tabs()`, `pxr_search_tabs()` och gränssnittet nu av
+  webbplatsens mappar: `"slu_skog"`, `"energimyndigheten"`, `"goteborg"`,
+  `"goteborg_socioekonomi"`, `"karlstad"`,
+  `"linkoping"`, `"linkoping_delomraden"`, `"linkoping_skolkvalitet"`,
+  `"linkoping_enkater"` och `"norrkoping_inkomster"`. Sökindexet listade där tabeller
+  som inte längre finns eller saknade nya; hos Norrköping saknades till exempel
+  `INK04.px` i databasen Inkomster. Att läsa mapparna tar längre tid första gången i en
+  session (Energimyndigheten 41 sekunder). Övriga leverantörer använder sökningen som
+  förut.
 * API v1: en mapp som webbplatsen svarar 400 eller 404 för ger en varning, men
   tabellistan sparas ändå för sessionen, eftersom mappen inte blir läsbar av att läsas
   igen. Hos Statistikcentralen svarar mappen "akay" (Tidsanvändning) alltid 400.

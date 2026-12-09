@@ -40,7 +40,8 @@ Swedish only)
 \item \code{"lansstyrelsen"}: the County Administrative Boards' joint database on
 the environment of the forest landscape (API v1, Swedish only)
 \item Swedish municipalities, one id per database (API v1, Swedish only):
-\code{"helsingborg"}, \code{"karlstad"}, \code{"orebro"}, the databases of Linkoping:
+\code{"goteborg"} and \code{"goteborg_socioekonomi"} (Gothenburg), \code{"helsingborg"},
+\code{"karlstad"}, \code{"orebro"}, the databases of Linkoping:
 \code{"linkoping"} (the whole municipality), \code{"linkoping_basomraden"},
 \code{"linkoping_delomraden"}, \code{"linkoping_sureg14"}, \code{"linkoping_regso"},
 \code{"linkoping_geoutskott"}, \code{"linkoping_suregsoc"},

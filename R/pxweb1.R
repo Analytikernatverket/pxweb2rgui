@@ -8,9 +8,9 @@
 #   - a table id is the table's path below base_url, e.g.
 #     "indikatorer/Indikatorm.px"; see .pxweb1_resolve_id() for ids without folders
 #   - there is no list of tables: folders are read one at a time. The search
-#     ?query=*&filter=* is used only where it is known to be right, see
-#     .pxweb1_search_providers(), since its index can list tables that no
-#     longer exist and miss new ones
+#     ?query=*&filter=* is used where the site has it, except for the sites
+#     in .pxweb1_folder_providers(), whose index listed tables that no longer
+#     exist or missed new ones
 #   - metadata is {title, variables}; .pxweb1_metadata() turns it into the same
 #     shape as the json-stat2 metadata of v2
 #   - data is fetched with POST to the table's URL, body {query, response}
@@ -416,33 +416,36 @@
   list(rows = unname(rows), failed = character(), lasting = character())
 }
 
-# Statistics Finland, the Public Health Agency and the Board of Agriculture
-# build the table list from the search, since reading every folder there takes
-# long: 4 minutes against 1 second, 135 s against 31 s and 43 s against 7 s.
-# Their search index matched their folders exactly when checked 2026-12-09.
-# Every other site reads its folders, see .pxweb1_all_tables().
-.pxweb1_search_providers <- function() c("statfin", "fohm", "sjv")
+# Sites whose search index was wrong when checked 2026-12-09: it listed tables
+# that no longer exist or missed tables that exist (SLU 8 and 9, the Energy
+# Agency 2 and 0, Karlstad 108 and 139, Linkoping up to 345, Gothenburg 10 and
+# 9, Norrkoping's Inkomster 0 and 1). They read every folder instead, which is
+# right but much slower. Every other site uses the search when it has one.
+.pxweb1_folder_providers <- function() {
+  c("slu_skog", "energimyndigheten", "goteborg", "goteborg_socioekonomi", "karlstad",
+    "linkoping", "linkoping_delomraden", "linkoping_skolkvalitet", "linkoping_enkater",
+    "norrkoping_inkomster")
+}
 
-.pxweb1_uses_search <- function(base_url, lang) {
+.pxweb1_reads_folders <- function(base_url, lang) {
   builtin <- .pxweb2_builtin_providers()
-  urls <- builtin$api_url[builtin$id %in% .pxweb1_search_providers()]
+  urls <- builtin$api_url[builtin$id %in% .pxweb1_folder_providers()]
   tolower(.pxweb1_url(base_url, lang)) %in%
     tolower(vapply(urls, .pxweb1_url, "", lang = lang, USE.NAMES = FALSE))
 }
 
 # All tables of the site, kept in the session cache: reading the folders of a
 # large site takes minutes. A list with folders missing is not kept, unless the
-# site answered 400 or 404 for all of them, since they stay missing. The list
-# comes from the folders, also on most sites with the search ?query=*&filter=*:
-# its index can list tables that no longer exist and miss new ones (seen
-# 2026-12-09 in Gothenburg, Linkoping, Karlstad, Norrkoping, SLU and the Energy
-# Agency). Only the sites in .pxweb1_search_providers() use the search.
+# site answered 400 or 404 for all of them, since they stay missing. Sites with
+# the search ?query=*&filter=* get the list from it, far fewer calls than reading
+# every folder, except those in .pxweb1_folder_providers(), whose search index
+# was wrong.
 .pxweb1_all_tables <- function(base_url, lang, timeout_sec = 60) {
   key <- paste0("tables:", .pxweb1_url(base_url, lang))
   cached <- .pxweb2_cache_get(key)
   if (!is.null(cached)) return(cached)
 
-  res <- if (.pxweb1_uses_search(base_url, lang)) {
+  res <- if (!.pxweb1_reads_folders(base_url, lang)) {
     .pxweb1_search_all_tables(base_url, lang, timeout_sec)
   }
   if (is.null(res)) {

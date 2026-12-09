@@ -88,10 +88,11 @@
 }
 
 # Swedish municipalities with PxWeb API v1, one provider per database, all in
-# Swedish only. Only municipalities where every table of every database could
-# be fetched are included (checked 2026-12-09, Karlstad and Linkoping after the
-# table list began to be read from the folders). Not included: Uppsala (the API
-# answers 400) and Gothenburg (one of three databases answers 400).
+# Swedish only. Every table of every database here could be fetched (checked
+# 2026-12-09; Gothenburg, Karlstad and Linkoping with the table list read from
+# the folders, see .pxweb1_folder_providers()). Not included: Uppsala (the API
+# answers 400) and the third database of Gothenburg, on vulnerable areas, which
+# answers 400.
 .pxweb2_municipal_providers <- function() {
   site <- function(prefix, root, dbs) {
     data.frame(id = names(dbs), name = paste0(prefix, vapply(dbs, `[`, "", 2)),
@@ -100,6 +101,10 @@
                stringsAsFactors = FALSE, row.names = NULL)
   }
   rbind(
+    site("G\u00f6teborgs Stad: ", "https://statistikdatabas.goteborg.se/api/v1/sv/", list(
+      goteborg = c("1. G\u00f6teborg och dess delomr\u00e5den", "G\u00f6teborg och dess delomr\u00e5den"),
+      goteborg_socioekonomi = c("2. Socioekonomisk omr\u00e5desindelning",
+                                "Socioekonomisk omr\u00e5desindelning"))),
     site("Helsingborgs stad", "https://statistik.helsingborg.se/PxWeb/api/v1/sv/", list(
       helsingborg = c("Helsingborgs stads statistikdatabas", ""))),
     site("Karlstads kommun", "https://pxweb2.karlstad.se/api/v1/sv/", list(

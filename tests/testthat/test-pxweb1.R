@@ -288,15 +288,30 @@ test_that("a folder the site answers 400 for is reported once, and the list is k
   expect_identical(length(calls$urls), n)
 })
 
-test_that("the table list comes from the folders, also on sites with search", {
+test_that("sites with search list every table at once, with folder names", {
+  pxweb2_clear_cache()
+  on.exit(pxweb2_clear_cache())
+  calls <- new.env()
+  found <- '[{"id":"T1.px","path":"/A/B%20C","title":"Tabell ett","published":"2026-06-01T08:00:00"}]'
+  local_mocked_bindings(.pxweb2_GET = v1_get(calls, search = found))
+  expect_no_message(raw <- pxweb2_search_tables(base_url = v1_url))
+  expect_identical(raw$id, "A/B%20C/T1.px")
+  expect_identical(raw$updated, "2026-06-01T08:00:00")
+  expect_identical(raw$paths[[1]][[1]]$label, c("Ämne A", "Under"))
+  # bara mapparna ovanför en mapp behöver läsas
+  expect_false(any(grepl("B%2520C/$", calls$urls)))
+})
+
+test_that("sites whose search is wrong get the table list from the folders", {
   pxweb2_clear_cache()
   on.exit(pxweb2_clear_cache())
   calls <- new.env()
   # sökindexet har en tabell som inte finns (GAMMAL.px) och saknar T0.px, som
-  # hos Göteborg och Norrköping 2026-12-09
+  # hos SLU, Karlstad och Linköping 2026-12-09
   found <- '[{"id":"T1.px","path":"/A/B%20C","title":"Tabell ett","published":"2026-06-01T08:00:00"},
              {"id":"GAMMAL.px","path":"/A","title":"Borttagen","published":"2020-01-01T08:00:00"}]'
-  local_mocked_bindings(.pxweb2_GET = v1_get(calls, search = found))
+  local_mocked_bindings(.pxweb2_GET = v1_get(calls, search = found),
+                        .pxweb1_reads_folders = function(...) TRUE)
   expect_message(raw <- pxweb2_search_tables(base_url = v1_url), "reading every folder")
   expect_identical(raw$id, c("T0.px", "A/B%20C/T1.px"))
   expect_identical(raw$paths[[2]][[1]]$label, c("Ämne A", "Under"))
@@ -304,43 +319,23 @@ test_that("the table list comes from the folders, also on sites with search", {
   expect_identical(pxr_search_tabs(v1_url, search_str = "Borttagen")$tabellid, character())
 })
 
-test_that("only statfin, fohm and sjv build the table list from the search", {
-  uses <- pxweb2rgui:::.pxweb1_uses_search
-  for (id in c("statfin", "fohm", "sjv")) {
-    url <- pxweb2rgui:::.pxweb2_builtin_providers()$api_url[
-      pxweb2rgui:::.pxweb2_builtin_providers()$id == id]
-    expect_true(uses(url, "sv"), info = id)
-    expect_true(uses(url, "en"), info = id)
+test_that("only the providers whose search was wrong read every folder", {
+  reads <- pxweb2rgui:::.pxweb1_reads_folders
+  b <- pxweb2rgui:::.pxweb2_builtin_providers()
+  url <- function(id) b$api_url[b$id == id]
+  for (id in c("slu_skog", "energimyndigheten", "goteborg", "goteborg_socioekonomi",
+               "karlstad", "linkoping", "linkoping_delomraden", "linkoping_skolkvalitet",
+               "linkoping_enkater",
+               "norrkoping_inkomster")) {
+    expect_true(reads(url(id), "sv"), info = id)
   }
-  expect_true(uses("https://pxdata.stat.fi/PXWeb/api/v1/fi/StatFin", "fi"))
-  expect_true(uses("https://PXDATA.stat.fi/pxweb/api/v1/sv/STATFIN/", "sv"))
-  for (id in c("konj", "slu_skog", "energimyndigheten", "helsingborg")) {
-    url <- pxweb2rgui:::.pxweb2_builtin_providers()$api_url[
-      pxweb2rgui:::.pxweb2_builtin_providers()$id == id]
-    expect_false(uses(url, "sv"), info = id)
+  # också på ett annat språk
+  expect_true(reads(sub("/sv/", "/en/", url("slu_skog"), fixed = TRUE), "en"))
+  for (id in c("statfin", "fohm", "sjv", "konj", "konj_prognos", "helsingborg",
+               "lansstyrelsen", "linkoping_omvarld", "norrkoping_befolkning")) {
+    expect_false(reads(url(id), "sv"), info = id)
   }
-  expect_false(uses(v1_url, "sv"))
-  # en annan databas på samma webbplats läser mapparna
-  expect_false(uses("https://pxdata.stat.fi/PXWeb/api/v1/sv/Kuntien_avainluvut/", "sv"))
-})
-
-test_that("a site that uses the search lists its tables without reading every folder", {
-  pxweb2_clear_cache()
-  on.exit(pxweb2_clear_cache())
-  calls <- new.env()
-  found <- '[{"id":"T1.px","path":"/A/B%20C","title":"Tabell ett","published":"2026-06-01T08:00:00"}]'
-  local_mocked_bindings(.pxweb2_GET = v1_get(calls, search = found),
-                        .pxweb1_uses_search = function(...) TRUE)
-  expect_no_message(raw <- pxweb2_search_tables(base_url = v1_url))
-  expect_identical(raw$id, "A/B%20C/T1.px")
-  expect_identical(raw$paths[[1]][[1]]$label, c("Ämne A", "Under"))
-  expect_false(any(grepl("B%2520C/$", calls$urls)))
-
-  # utan söktjänst läses mapparna ändå
-  pxweb2_clear_cache()
-  local_mocked_bindings(.pxweb2_GET = v1_get(), .pxweb1_uses_search = function(...) TRUE)
-  expect_message(raw <- pxweb2_search_tables(base_url = v1_url), "reading every folder")
-  expect_identical(raw$id, c("T0.px", "A/B%20C/T1.px"))
+  expect_false(reads(v1_url, "sv"))
 })
 
 test_that("the request body has the form of API v1", {

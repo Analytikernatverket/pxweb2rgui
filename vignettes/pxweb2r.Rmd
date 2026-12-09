@@ -76,6 +76,7 @@ case:
 | `"slu_skog"` | Swedish National Forest Inventory, SLU | v1 |
 | `"kulturanalys"` | Swedish Agency for Cultural Policy Analysis | v1 |
 | `"lansstyrelsen"` | County Administrative Boards: environment of the forest landscape | v1 |
+| `"goteborg"`, `"goteborg_socioekonomi"` | City of Gothenburg: the city and its districts, socio-economic areas | v1 |
 | `"helsingborg"` | City of Helsingborg | v1 |
 | `"karlstad"` | Karlstad Municipality | v1 |
 | `"linkoping"` and others | Linköping Municipality, twelve databases | v1 |
@@ -156,12 +157,12 @@ contents. The first such id in a session reads the table list, see below. Apart
 from that the calls look the same, but some things differ because the API lacks
 them:
 
-- `pxr_get_all_tabs()` and `pxr_search_tabs()`: there is no list of tables, so
-  every folder is read. The site's search is used only for `"statfin"`,
-  `"fohm"` and `"sjv"`, where it is much faster and matched the folders;
-  elsewhere it can list tables that no longer exist and miss new ones. On a
-  large site reading the folders can take some minutes the first time in a
-  session, and a message says so when it starts.
+- `pxr_get_all_tabs()` and `pxr_search_tabs()`: there is no list of tables.
+  The site's search is used to build it. Where there is none, and where the
+  search was found to list tables that no longer exist or miss new ones (e.g.
+  `"slu_skog"` and `"karlstad"`), every folder is read instead. On a large
+  site that can take some minutes the first time in a session, and a message
+  says so when it starts.
 - `pxr_pxweb2_get_data()`: there are no code lists. `include_aggregations` gives
   a warning and is ignored, and the column `kommun` is empty for DeSO areas, also
   with a warning. `kommun_code` is complete, and RegSO areas get both.
