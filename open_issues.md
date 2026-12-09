@@ -2,7 +2,7 @@
 
 Det som hittats vid granskning men inte rättats. Datum, var det hittades och status.
 
-## Utvecklingsversionen (2026-12-09)
+## Från version 0.25.0 (2026-12-09)
 
 ### Fanns före, inte rättat
 

@@ -1,4 +1,4 @@
-# pxweb2rgui (utvecklingsversion)
+# pxweb2rgui 0.25.0
 
 ## Nytt
 
