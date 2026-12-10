@@ -16,6 +16,8 @@ Description: pxweb2r and pxweb2rgui in one package. Tools for fetching data
     values, and gives ready-made pxr_pxweb2_get_data() code. Data can be
     downloaded as txt, Excel or parquet.
 License: MIT + file LICENSE
+URL: https://github.com/Analytikernatverket/pxweb2rgui
+BugReports: https://github.com/Analytikernatverket/pxweb2rgui/issues
 Encoding: UTF-8
 Language: en
 Roxygen: list(markdown = TRUE)

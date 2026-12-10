@@ -14,8 +14,8 @@ gränssnittet.
 
 ## Installation
 
-Paketet installeras från Samhällsanalys på GitHub,
-[github.com/Samhallsanalys/pxweb2rgui](https://github.com/Samhallsanalys/pxweb2rgui).
+Paketet installeras från Analytikernätverket på GitHub,
+[github.com/Analytikernatverket/pxweb2rgui](https://github.com/Analytikernatverket/pxweb2rgui).
 Repot är öppet, så ingen inloggning behövs. Det finns två grenar:
 
 * **`main`** är den stabila versionen. Använd den om du inte behöver något som bara
@@ -33,13 +33,13 @@ install.packages(c("remotes", "knitr", "rmarkdown"))
 **Stabil version (`main`):**
 
 ```r
-remotes::install_github("Samhallsanalys/pxweb2rgui", build_vignettes = TRUE)
+remotes::install_github("Analytikernatverket/pxweb2rgui", build_vignettes = TRUE)
 ```
 
 **Utvecklingsversion (`devel`):**
 
 ```r
-remotes::install_github("Samhallsanalys/pxweb2rgui", ref = "devel",
+remotes::install_github("Analytikernatverket/pxweb2rgui", ref = "devel",
                         build_vignettes = TRUE)
 ```
 
