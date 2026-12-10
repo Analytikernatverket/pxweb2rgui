@@ -84,6 +84,15 @@
     api_url = "https://prognos.konj.se/PxWeb/api/v1/sv/SenastePrognosen/",
     default_lang = "sv", languages = "sv,en", stringsAsFactors = FALSE
   ))
+  # added 2026-12-10. The site's second database, RE-STAT, answers 404 and is not
+  # in the web interface. The API also answers in fr and es, but with the same
+  # English texts, so only en is listed. Nordic Health & Welfare Statistics
+  # (pxweb.nhwstat.org) is not here: its API answers 400 at every address.
+  out <- rbind(out, data.frame(
+    id = "irena", name = "International Renewable Energy Agency (IRENA), världen",
+    api_url = "https://pxweb.irena.org/api/v1/en/IRENASTAT/",
+    default_lang = "en", languages = "en", stringsAsFactors = FALSE
+  ))
   rbind(out, .pxweb2_municipal_providers())
 }
 

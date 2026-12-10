@@ -8,3 +8,5 @@
 ^tests/testthat/_problems$
 ^\.claude$
 ^open_issues\.md$
+^tests/regression$
+(^|/)\.00[0-9a-f]{20,}$

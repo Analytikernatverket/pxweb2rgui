@@ -76,6 +76,7 @@ case:
 | `"slu_skog"` | Swedish National Forest Inventory, SLU | v1 |
 | `"kulturanalys"` | Swedish Agency for Cultural Policy Analysis | v1 |
 | `"lansstyrelsen"` | County Administrative Boards: environment of the forest landscape | v1 |
+| `"irena"` | International Renewable Energy Agency (IRENA), the world | v1 |
 | `"goteborg"`, `"goteborg_socioekonomi"` | City of Gothenburg: the city and its districts, socio-economic areas | v1 |
 | `"helsingborg"` | City of Helsingborg | v1 |
 | `"karlstad"` | Karlstad Municipality | v1 |
@@ -130,7 +131,8 @@ Finance), `"energimyndigheten"` (Energy Agency), `"mcf"` (Civil Defence and Resi
 Agency, formerly MSB; the old name `"msb"` also works), the two databases
 `"skogsstyrelsen"` and `"skogsstyrelsen_d"` (Forest Agency), `"slu_skog"` (National
 Forest Inventory), `"kulturanalys"` (Agency for Cultural Policy Analysis),
-`"lansstyrelsen"` (County Administrative Boards) and the municipalities above. The
+`"lansstyrelsen"` (County Administrative Boards), `"irena"` (International
+Renewable Energy Agency, in English only) and the municipalities above. The
 National Board of Health and Welfare has an API of its own that is not PxWeb, no API
 was found for the National Mediation Office, and the API of the Nordic health and
 welfare statistics (pxweb.nhwstat.org) does not answer, so none of them is

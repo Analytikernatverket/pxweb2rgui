@@ -214,6 +214,46 @@ test_that("the National Institute of Economic Research's latest forecast is buil
   expect_true("konj_prognos" %in% pxweb2rgui:::px_provider_choices())
 })
 
+test_that("IRENA is a built-in API v1 provider in English that reads its folders", {
+  pxweb2_clear_cache()
+  on.exit(pxweb2_clear_cache())
+  local_mocked_bindings(
+    .pxweb2_GET = function(url, ...) structure(list(url = url, status_code = 404L), class = "response"),
+    .package = "pxweb2rgui"
+  )
+  p <- pxweb2_providers()
+  expect_identical(anyDuplicated(p$id), 0L)
+  expect_identical(pxweb2_base_url("irena"), "https://pxweb.irena.org/api/v1/en/IRENASTAT/")
+  expect_identical(pxweb2_base_url("IRENA"), pxweb2_base_url("irena"))
+  expect_identical(p$default_lang[p$id == "irena"], "en")
+  expect_identical(p$languages[p$id == "irena"], "en")
+  expect_true("irena" %in% pxweb2rgui:::.pxweb1_folder_providers())
+  expect_true(pxweb2rgui:::.pxweb1_reads_folders(pxweb2_base_url("irena"), "en"))
+  # in the list of the interface, at the top level and not under "Kommuner"
+  ch <- pxweb2rgui:::px_provider_choices()
+  top_level <- unlist(ch[!vapply(ch, is.list, TRUE)])
+  expect_true("irena" %in% top_level)
+  expect_false("irena" %in% unlist(ch$Kommuner))
+  expect_false("irena" %in% pxweb2rgui:::.pxweb2_municipal_providers()$id)
+  # Nordic Statistics is still there once
+  expect_identical(sum(p$id == "nordicstats"), 1L)
+})
+
+test_that("IRENA gives data from every table (needs network)", {
+  skip_on_cran()
+  skip_if_offline("pxweb.irena.org")
+  pxweb2_clear_cache()
+  on.exit(pxweb2_clear_cache())
+  tabs <- suppressMessages(pxr_get_all_tabs("irena"))
+  expect_gt(nrow(tabs), 0)
+  for (tab in tabs$tabellid) {
+    vars <- pxr_get_variables("irena", tab)
+    q <- stats::setNames(as.list(rep("top(1)", nrow(vars))), vars$code)
+    d <- suppressMessages(pxr_pxweb2_get_data(tab, query = q, base_url = "irena"))
+    expect_identical(nrow(d), 1L, info = tab)
+  }
+})
+
 test_that("the latest forecast gives data in Swedish and English (needs network)", {
   skip_on_cran()
   skip_if_offline("prognos.konj.se")

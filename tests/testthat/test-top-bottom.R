@@ -35,8 +35,10 @@ test_that("API v1: top() and bottom() in a variable that is not time", {
 })
 
 test_that("API v1: top() and bottom() in the time variable", {
-  # top(n) is the server's own filter, which gives the latest periods
-  expect_identical(v1_sel("*", "top(2)", "Tid"), list(filter = "top", values = list("2")))
+  # top(n) is the latest periods as codes, not the server's own filter, which
+  # gives the first periods where the site does not mark the variable as time
+  expect_identical(v1_sel("*", "top(2)", "Tid"),
+                   list(filter = "item", values = list("2023", "2024")))
   expect_identical(v1_sel("*", "bottom(2)", "Tid"),
                    list(filter = "item", values = list("2020", "2021")))
 })

@@ -115,6 +115,7 @@ bokstäver.
 | `"slu_skog"` | SLU Riksskogstaxeringen, Sverige | v1 |
 | `"kulturanalys"` | Myndigheten för kulturanalys, Sverige | v1 |
 | `"lansstyrelsen"` | Länsstyrelserna: Miljötillståndet i skogslandskapet, Sverige | v1 |
+| `"irena"` | International Renewable Energy Agency (IRENA), världen | v1 |
 | `"goteborg"`, `"goteborg_socioekonomi"` | Göteborgs Stad: Göteborg och dess delområden, Socioekonomisk områdesindelning | v1 |
 | `"helsingborg"` | Helsingborgs stad | v1 |
 | `"karlstad"` | Karlstads kommun | v1 |
@@ -154,7 +155,12 @@ också i funktionerna, men gränssnittets lista visar bara `"mcf"`.
 
 Socialstyrelsen, Medlingsinstitutet och den nordiska hälso- och välfärdsstatistiken på
 pxweb.nhwstat.org stöds inte. Socialstyrelsen har ett eget API som inte är PxWeb, för
-Medlingsinstitutet hittades inget API, och nhwstat har PxWeb men API:t svarar inte.
+Medlingsinstitutet hittades inget API, och nhwstat har PxWeb men API:t svarar 400 på
+alla adresser (kontrollerat senast 2026-12-10).
+
+IRENA:s API svarar också på franska och spanska, men med samma engelska texter, så
+`"irena"` finns bara på engelska. Webbplatsens andra databas, RE-STAT, svarar 404 och
+finns inte med.
 
 Gränssnittet visar namnet för den valda leverantören under fliken "1. Hitta tabell".
 
@@ -266,6 +272,7 @@ pxr_pxweb2_get_data(
 | `"slu_skog"` | SLU Riksskogstaxeringen, skogstillstånd och skogsresurser |
 | `"kulturanalys"` | Myndigheten för kulturanalys, kulturarv, museer och offentliga kulturutgifter (bara svenska) |
 | `"lansstyrelsen"` | Länsstyrelserna, miljötillståndet i skogslandskapet (bara svenska) |
+| `"irena"` | International Renewable Energy Agency, förnybar energi i världens länder (bara engelska) |
 | `"goteborg"`, `"goteborg_socioekonomi"` | Göteborgs Stad, två databaser (bara svenska) |
 | `"helsingborg"` | Helsingborgs stad (bara svenska) |
 | `"karlstad"` | Karlstads kommun (bara svenska) |
@@ -458,11 +465,22 @@ nås vid behov med `pxweb2rgui:::`.
   tredje databas finns inte med, eftersom de svarar 400.
 * Ny inbyggd leverantör: `"konj_prognos"`, Konjunkturinstitutets senaste prognos
   (PxWeb API v1, svenska och engelska). Alla 74 tabeller gick att hämta 2026-12-09.
+* Ny inbyggd leverantör: `"irena"`, International Renewable Energy Agency (IRENA),
+  statistik om förnybar energi i världens länder (PxWeb API v1, bara engelska). Alla 5
+  tabeller gick att hämta 2026-12-10. Sökindexet listar bara gamla tabeller från 2021,
+  så tabellistan läses från mapparna. Nordic Health & Welfare Statistics
+  (pxweb.nhwstat.org) finns inte med: API:t svarar fortfarande 400.
 * Gränssnittet: kommunernas databaser står samlade under rubriken "Kommuner" i listan
   "Statistikleverantör".
 
 #### Rättat
 
+* API v1: `top(n)` i tidsvariabeln gav de första perioderna i stället för de senaste
+  hos webbplatser som inte markerar tidsvariabeln, där paketet hittar den på namnet.
+  Hos IRENA gav `Year = "top(2)"` åren 2000 och 2001 i stället för 2023 och 2024.
+  `top(n)` räknas nu om till de senaste periodernas koder av paketet, på samma sätt som
+  `bottom(n)`, API v2 och Danmarks Statistik, i stället för att skickas till
+  webbplatsens eget `top`-filter. Det gäller alla webbplatser med API v1.
 * I tabeller där åren står med det senaste först, som Göteborgs folkmängd per månad
   (`30_Manadsfolkm_MO21.px`, 2026 till 2013), gav `"9999"` det äldsta året, och
   `bottom(n)` gav de senaste åren (API v1 och Danmarks Statistik), och `from(2020)`

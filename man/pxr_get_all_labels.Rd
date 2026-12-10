@@ -39,6 +39,8 @@ Forest Agency (API v1)
 Swedish only)
 \item \code{"lansstyrelsen"}: the County Administrative Boards' joint database on
 the environment of the forest landscape (API v1, Swedish only)
+\item \code{"irena"}: International Renewable Energy Agency (IRENA), renewable
+energy in all the world's countries (API v1, English only)
 \item Swedish municipalities, one id per database (API v1, Swedish only):
 \code{"goteborg"} and \code{"goteborg_socioekonomi"} (Gothenburg), \code{"helsingborg"},
 \code{"karlstad"}, \code{"orebro"}, the databases of Linkoping:

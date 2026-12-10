@@ -351,7 +351,7 @@ test_that("the request body has the form of API v1", {
   expect_match(json, '{"code":"Region","selection":{"filter":"all","values":["*"]}}', fixed = TRUE)
   expect_match(json, '{"code":"Kon","selection":{"filter":"item","values":["1","2"]}}', fixed = TRUE)
   expect_match(json, '{"code":"Alder","selection":{"filter":"item","values":["5"]}}', fixed = TRUE)
-  expect_match(json, '{"code":"Tid","selection":{"filter":"top","values":["2"]}}', fixed = TRUE)
+  expect_match(json, '{"code":"Tid","selection":{"filter":"item","values":["2023","2024"]}}', fixed = TRUE)
   expect_match(json, '"response":{"format":"json-stat2"}', fixed = TRUE)
 
   body$selection[[4]]$valueCodes <- list("BOTTOM(2)")

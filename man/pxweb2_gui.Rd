@@ -24,7 +24,7 @@ som skriver koden i det aktiva skriptet i RStudio.}
 \code{"skolverket"}, \code{"vgr_arbetsmarknad"}, \code{"vgr_demografi"}, \code{"vgr_folkhalsa"},
 \code{"vgr_gransregional"}, \code{"vgr_personal"}, \code{"nordicstats"}, \code{"csn"},
 \code{"energimyndigheten"}, \code{"mcf"}, \code{"skogsstyrelsen"}, \code{"skogsstyrelsen_d"},
-\code{"slu_skog"}, \code{"kulturanalys"}, \code{"lansstyrelsen"} eller en kommuns databas:
+\code{"slu_skog"}, \code{"kulturanalys"}, \code{"lansstyrelsen"}, \code{"irena"} eller en kommuns databas:
 \code{"goteborg"}, \code{"goteborg_socioekonomi"}, \code{"helsingborg"}, \code{"karlstad"},
 \code{"orebro"} och de som börjar med \code{"linkoping"} eller \code{"norrkoping_"} (se
 argumentet \code{base_url} i \code{\link[=pxr_pxweb2_get_data]{pxr_pxweb2_get_data()}}). Standard är

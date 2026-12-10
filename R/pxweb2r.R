@@ -158,6 +158,8 @@
 #'     Swedish only)
 #'   * `"lansstyrelsen"`: the County Administrative Boards' joint database on
 #'     the environment of the forest landscape (API v1, Swedish only)
+#'   * `"irena"`: International Renewable Energy Agency (IRENA), renewable
+#'     energy in all the world's countries (API v1, English only)
 #'   * Swedish municipalities, one id per database (API v1, Swedish only):
 #'     `"goteborg"` and `"goteborg_socioekonomi"` (Gothenburg), `"helsingborg"`,
 #'     `"karlstad"`, `"orebro"`, the databases of Linkoping:

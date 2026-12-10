@@ -419,12 +419,13 @@
 # Sites whose search index was wrong when checked 2026-12-09: it listed tables
 # that no longer exist or missed tables that exist (SLU 8 and 9, the Energy
 # Agency 2 and 0, Karlstad 108 and 139, Linkoping up to 345, Gothenburg 10 and
-# 9, Norrkoping's Inkomster 0 and 1). They read every folder instead, which is
+# 9, Norrkoping's Inkomster 0 and 1; IRENA, checked 2026-12-10, 7 tables of
+# 2021 and none of the current ones). They read every folder instead, which is
 # right but much slower. Every other site uses the search when it has one.
 .pxweb1_folder_providers <- function() {
   c("slu_skog", "energimyndigheten", "goteborg", "goteborg_socioekonomi", "karlstad",
     "linkoping", "linkoping_delomraden", "linkoping_skolkvalitet", "linkoping_enkater",
-    "norrkoping_inkomster")
+    "norrkoping_inkomster", "irena")
 }
 
 .pxweb1_reads_folders <- function(base_url, lang) {
@@ -485,9 +486,12 @@
   tables
 }
 
-# The request body of a query_list in v2 form. "*" has a filter of its own, and
-# so has top(n) in the time variable (the n latest periods). Everywhere else
+# The request body of a query_list in v2 form. "*" has a filter of its own.
 # top(n) and bottom(n) become codes, as in API v2, see .pxweb2_top_bottom_codes().
+# The server's own "top" filter is not used: it gives the n latest periods only
+# where the site marks the variable as time. Where it does not, and the package
+# found the time variable by its name, the server gave the n first (IRENA,
+# Year = "top(2)" gave 2000 and 2001; found 2026-12-10).
 .pxweb1_post_body <- function(body, valid_values_list, output_format = "json-stat2",
                               time_vars = character()) {
   query <- lapply(body$selection, function(s) {
@@ -496,8 +500,6 @@
     is_time <- s$variableCode %in% time_vars
     selection <- if (identical(vals, "*")) {
       list(filter = "all", values = list("*"))
-    } else if (identical(tb$kind, "top") && is_time) {
-      list(filter = "top", values = list(as.character(tb$n)))
     } else if (!is.null(tb)) {
       ok <- valid_values_list[[s$variableCode]]
       codes <- if (is_time) .pxweb2_time_ascending(ok$code, ok[["label"]]) else ok$code

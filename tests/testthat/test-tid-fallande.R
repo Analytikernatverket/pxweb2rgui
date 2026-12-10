@@ -49,6 +49,18 @@ test_that("bottom(n) in the time variable is the earliest periods in descending 
   expect_identical(unlist(d$variables[[2]]$values), c("2025", "2026"))
 })
 
+test_that("API v1: top(n) in the time variable is the latest periods as codes", {
+  # found 2026-12-10: the server's own "top" filter gave the first periods at
+  # IRENA, which does not mark Year as time (the package finds it by its name)
+  b <- pxweb2rgui:::.pxweb1_post_body(desc_body("top(2)"), desc_valid, time_vars = "Ar")
+  expect_identical(b$query[[2]]$selection, list(filter = "item", values = list("2025", "2026")))
+  run_asc <- desc_valid
+  run_asc$Ar <- data.frame(code = c("0", "1", "2", "3"), label = c("2023", "2024", "2025", "2026"),
+                           stringsAsFactors = FALSE)
+  b <- pxweb2rgui:::.pxweb1_post_body(desc_body("top(2)"), run_asc, time_vars = "Ar")
+  expect_identical(b$query[[2]]$selection, list(filter = "item", values = list("2", "3")))
+})
+
 test_that("the order of other variables is kept", {
   b <- pxweb2rgui:::.pxweb1_post_body(
     list(selection = list(list(variableCode = "Omrade", valueCodes = list("bottom(1)")))),

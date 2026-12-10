@@ -19,3 +19,6 @@
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Temporary copies that appear on the network drive while files are edited
+.00[0-9a-f]*

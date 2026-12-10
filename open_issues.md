@@ -2,6 +2,39 @@
 
 Det som hittats vid granskning men inte rättats. Datum, var det hittades och status.
 
+## Leverantören "irena" (vgr-controll 2026-12-10)
+
+Rapport: `H:/R/R_claude/agent_workspace/review_2026-12-10_irena.md`.
+
+- **Rättad 2026-12-10** (på användarens begäran; `.pxweb1_post_body()` räknar nu alltid
+  om `top(n)` till koder, regressionstest i `tests/regression/` och
+  `tests/testthat/test-tid-fallande.R`). Ursprunglig punkt:
+  **2026-12-10, fanns före: `top(n)` i tidsvariabeln ger de första perioderna i stället
+  för de senaste i API v1-tabeller där webbplatsen inte markerar tidsvariabeln.**
+  `.pxweb1_metadata()` (R/pxweb1.R, raden med "some sites mark no variable as time")
+  gissar då tidsvariabeln på namnet, och `.pxweb1_post_body()` skickar `top(n)` till
+  serverns eget `top`-filter. Servern ser inte variabeln som tid och ger de n första.
+  Exempel: IRENA, `Finance/PUBFIN_2026_H2_PX.px`, `Year = "top(2)"` ger 2000 och 2001
+  i stället för 2023 och 2024. `"9999"` ger rätt år (2024), och `bottom(n)` räknas av
+  paketet själv. Bekräftat på före-kopian med IRENA-adressen direkt, alltså inte orsakat
+  av att `"irena"` lades till; gäller alla v1-webbplatser utan tidsmarkering.
+  Förslag: skicka serverns `top`-filter bara när servern själv markerat variabeln som
+  tid, och räkna annars fram koderna med `.pxweb2_time_ascending()` och
+  `.pxweb2_top_bottom_codes()`, som för `bottom(n)`. Valt i stället: räkna om till koder
+  för alla v1-webbplatser, eftersom paketet inte vet om servern själv markerat tiden.
+- **2026-12-10, misstanke (refuter), inte prövad mot en riktig webbplats:** efter
+  rättningen väljer `top(n)` perioderna i tabellens ordning, vänd om koderna eller
+  namnen börjar med ett år och det första året är senare än det sista
+  (`.pxweb2_time_ascending()`). En tabell med perioder som inte börjar med ett år och
+  står med den senaste först skulle få de äldsta perioderna; serverns `top`-filter kan
+  ha klarat det om tiden var markerad. Status: kontrollera vid nästa version om någon
+  sådan tabell finns.
+- **2026-12-10, fanns före, liten:** `.pxweb1_reads_folders()` kraschar med
+  "non-character argument" i `strsplit` om `base_url` skrivs med versaler
+  (`HTTPS://PXWEB.IRENA.ORG/...`); sett av bug-hunter när den interna funktionen
+  anropades direkt. Den anropas bara med den lagrade adressen, och en adress med
+  versaler i `https` avvisas tidigare som okänd leverantör, så felet nås troligen inte
+  från de exporterade funktionerna (spårat, inte kört). Status: ingen åtgärd.
 ## Utvecklingsversionen 0.25.0.9000: nya leverantörer (2026-12-09)
 
 Underlag: skripten och utdata i `H:/R/agent_workspace/pxweb2rgui_0.25.0_kommuner/`.
@@ -46,8 +79,10 @@ Underlag: skripten och utdata i `H:/R/agent_workspace/pxweb2rgui_0.25.0_kommuner
 - **Webbplatser med PxWeb vars API inte fungerar:** Uppsala
   (`statistik.uppsala.se`, 400 på alla API-adresser), Göteborgs tredje databas "3.
   Utsatta områden enligt polisens definition" (400), nhwstat (`pxweb.nhwstat.org`,
-  400 på alla API-adresser) och Karlstads första server `pxweb.karlstad.se`
-  (SSL-fel). Status: kontrollera igen vid nästa version.
+  400 på alla API-adresser, kontrollerat igen 2026-12-10, också med webbläsarens
+  User-Agent), IRENA:s andra databas RE-STAT (`pxweb.irena.org`, 404) och Karlstads
+  första server `pxweb.karlstad.se` (SSL-fel). Status: kontrollera igen vid nästa
+  version.
 - **Kulturanalys och Länsstyrelsen har bara svenska.** `/api/v1/en/` ger 400.
 
 ## Från version 0.25.0 (2026-12-09)

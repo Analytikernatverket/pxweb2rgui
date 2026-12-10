@@ -118,6 +118,7 @@ mapparna läses mapparna i stället, så att listan blir rätt:
 - `"linkoping"`, `"linkoping_delomraden"`, `"linkoping_skolkvalitet"` och
   `"linkoping_enkater"`
 - `"norrkoping_inkomster"`
+- `"irena"` (sökindexet listar bara sju tabeller från 2021, som inte längre finns)
 
 Webbplatser utan söktjänst, som Skolverket, Örebro och flera av Linköpings och
 Norrköpings databaser, läser alltid mapparna. När paketet läser mapparna säger
@@ -196,6 +197,7 @@ det slaget, och tvärtom gäller en markering inte nödvändigtvis varje tabell.
 | `"csn"` | år, läsår, halvår, län och kommun, kön | ja | halvår, datum |
 | `"slu_skog"` | år | ja | |
 | `"lansstyrelsen"` | år, län | ja | |
+| `"irena"` (alla 5 tabeller, 2026-12-10) | år | | år |
 | `"vgr_arbetsmarknad"` | år (8 av 13 tabeller), region | ja | |
 | `"vgr_demografi"` | år (2 av 10 tabeller) | ja | |
 | `"vgr_folkhalsa"` | år (2 av 6 tabeller), region | ja | |

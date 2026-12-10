@@ -12,11 +12,22 @@
   tredje databas finns inte med, eftersom de svarar 400.
 * Ny inbyggd leverantör: `"konj_prognos"`, Konjunkturinstitutets senaste prognos
   (PxWeb API v1, svenska och engelska). Alla 74 tabeller gick att hämta 2026-12-09.
+* Ny inbyggd leverantör: `"irena"`, International Renewable Energy Agency (IRENA),
+  statistik om förnybar energi i världens länder (PxWeb API v1, bara engelska). Alla 5
+  tabeller gick att hämta 2026-12-10. Sökindexet listar bara gamla tabeller från 2021,
+  så tabellistan läses från mapparna. Nordic Health & Welfare Statistics
+  (pxweb.nhwstat.org) finns inte med: API:t svarar fortfarande 400.
 * Gränssnittet: kommunernas databaser står samlade under rubriken "Kommuner" i listan
   "Statistikleverantör".
 
 ## Rättat
 
+* API v1: `top(n)` i tidsvariabeln gav de första perioderna i stället för de senaste
+  hos webbplatser som inte markerar tidsvariabeln, där paketet hittar den på namnet.
+  Hos IRENA gav `Year = "top(2)"` åren 2000 och 2001 i stället för 2023 och 2024.
+  `top(n)` räknas nu om till de senaste periodernas koder av paketet, på samma sätt som
+  `bottom(n)`, API v2 och Danmarks Statistik, i stället för att skickas till
+  webbplatsens eget `top`-filter. Det gäller alla webbplatser med API v1.
 * I tabeller där åren står med det senaste först, som Göteborgs folkmängd per månad
   (`30_Manadsfolkm_MO21.px`, 2026 till 2013), gav `"9999"` det äldsta året, och
   `bottom(n)` gav de senaste åren (API v1 och Danmarks Statistik), och `from(2020)`
