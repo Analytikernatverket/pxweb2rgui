@@ -89,7 +89,7 @@
   # English texts, so only en is listed. Nordic Health & Welfare Statistics
   # (pxweb.nhwstat.org) is not here: its API answers 400 at every address.
   out <- rbind(out, data.frame(
-    id = "irena", name = "International Renewable Energy Agency (IRENA), världen",
+    id = "irena", name = "International Renewable Energy Agency (IRENA), v\u00e4rlden",
     api_url = "https://pxweb.irena.org/api/v1/en/IRENASTAT/",
     default_lang = "en", languages = "en", stringsAsFactors = FALSE
   ))

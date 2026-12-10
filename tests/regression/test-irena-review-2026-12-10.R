@@ -1,10 +1,10 @@
 # Regression tests from vgr-controll 2026-12-10 (new provider "irena").
-# Run against a package folder (default: this package):
+# Run against a package folder (default: the package this file is in):
 #   Sys.setenv(PXWEB2RGUI_PKG = "<path>")  # e.g. the before-copy
 #   testthat::test_file("tests/regression/test-irena-review-2026-12-10.R")
 # Not part of R CMD check (tests/regression is in .Rbuildignore).
 
-pkg <- Sys.getenv("PXWEB2RGUI_PKG", "H:/R/R_claude/pxweb2rtgui/pxweb2rgui")
+pkg <- Sys.getenv("PXWEB2RGUI_PKG", normalizePath(testthat::test_path("..", "..")))
 suppressMessages(pkgload::load_all(pkg, quiet = TRUE, export_all = TRUE))
 
 test_that("laddningstider.Rmd names every provider that reads its folders, irena included", {

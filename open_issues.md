@@ -35,6 +35,18 @@ Rapport: `H:/R/R_claude/agent_workspace/review_2026-12-10_irena.md`.
   anropades direkt. Den anropas bara med den lagrade adressen, och en adress med
   versaler i `https` avvisas tidigare som okänd leverantör, så felet nås troligen inte
   från de exporterade funktionerna (spårat, inte kört). Status: ingen åtgärd.
+
+## Version 0.26.0, code-review (2026-12-10)
+
+Underlag: `H:/R/R_claude/agent_workspace/pxweb2rgui_0.26.0/`.
+
+- **Spårat, liten:** `top(n)`/`bottom(n)` för en variabel som saknas i
+  `valid_values_list` ger en tom lista med koder (`R/pxweb1.R`, `.pxweb1_post_body()`,
+  och `R/dst.R`, `.dst_post_body()`), och servern svarar då med ett otydligt fel. Gällde
+  förut bara `bottom(n)` i API v1. Status: ge ett tydligt felmeddelande vid nästa version.
+- Misstanken om perioder som inte börjar med ett år (ovan) togs också upp av
+  code-review. Status oförändrad.
+
 ## Utvecklingsversionen 0.25.0.9000: nya leverantörer (2026-12-09)
 
 Underlag: skripten och utdata i `H:/R/agent_workspace/pxweb2rgui_0.25.0_kommuner/`.

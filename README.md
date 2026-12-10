@@ -493,7 +493,7 @@ nås vid behov med `pxweb2rgui:::`.
   webbplatsens mappar: `"slu_skog"`, `"energimyndigheten"`, `"goteborg"`,
   `"goteborg_socioekonomi"`, `"karlstad"`,
   `"linkoping"`, `"linkoping_delomraden"`, `"linkoping_skolkvalitet"`,
-  `"linkoping_enkater"` och `"norrkoping_inkomster"`. Sökindexet listade där tabeller
+  `"linkoping_enkater"`, `"norrkoping_inkomster"` och `"irena"`. Sökindexet listade där tabeller
   som inte längre finns eller saknade nya; hos Norrköping saknades till exempel
   `INK04.px` i databasen Inkomster. Att läsa mapparna tar längre tid första gången i en
   session (Energimyndigheten 41 sekunder). Övriga leverantörer använder sökningen som
