@@ -451,7 +451,7 @@ nås vid behov med `pxweb2rgui:::`.
 
 ## Versionshistorik
 
-### 0.25.0.9000 (utvecklingsversion)
+### 0.26.0 (2026-12-10)
 
 #### Nytt
 
