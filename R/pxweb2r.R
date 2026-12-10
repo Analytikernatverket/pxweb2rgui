@@ -250,7 +250,7 @@ pxr_pxweb2_get_data <- function(
     allow_label_values = TRUE,               # if TRUE, labels may be used for values in queries, i.e. both "20" and "Dalarnas lan" work
     strip_code_in_label = TRUE,              # removes codes that also appear in the label column. If only a code exists and no label, the code is kept as the label
     latest_period_code = "9999",             # this value fetches the latest value of the time column; NULL = not used
-    allow_api_wildcards = TRUE,              # TRUE = if the query contains "*" the API's built-in wildcard is used; FALSE = "*" is treated as an ordinary value and matched against valid values in the table
+    allow_api_wildcards = TRUE,              # TRUE = patterns with "*" and "?" and from()/to()/range() are resolved by the package to the table's codes before the call; FALSE = they are ordinary values. "*" alone, top(n) and bottom(n) work either way
     harmonise_variable_names = NULL,         # used when fetching several tables at once. Pass a named vector, e.g. c("Region" = "Kommun"), and the variable "Kommun" is renamed to "Region" so all tables share the same variable name for municipalities and municipality codes
     deso_regso_versions = "latest",          # if there are several DeSO/RegSO versions, "latest" uses the most recent version that has a value, "sum" sums all versions, NULL does nothing
     split_deso_regso_by_municipality = TRUE, # adds the columns kommun_code and kommun and keeps only the RegSO/DeSO name in the region column
